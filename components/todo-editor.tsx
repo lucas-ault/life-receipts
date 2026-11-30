@@ -44,7 +44,7 @@ export function TodoEditor({
   const router = useRouter();
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
-  const canEdit = role === "owner" || (todo.createdBy === userId && todo.status === "pending");
+  const canEdit = role === "owner" || todo.createdBy === userId;
   const overdue = todo.status !== "done" && todo.dueDate < today;
 
   async function send(url: string, method: string, body?: unknown) {

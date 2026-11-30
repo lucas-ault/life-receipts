@@ -23,6 +23,7 @@ CREATE TABLE IF NOT EXISTS settings (
   selected_calendar_name TEXT,
   public_token TEXT NOT NULL,
   headline_limit INTEGER NOT NULL DEFAULT 3,
+  member_todos_auto_print INTEGER NOT NULL DEFAULT 1,
   created_at INTEGER NOT NULL
 );
 CREATE TABLE IF NOT EXISTS places (
@@ -111,6 +112,7 @@ export function getDb() {
           paperWidth: "80",
           publicToken: randomBytes(24).toString("hex"),
           headlineLimit: 3,
+          memberTodosAutoPrint: true,
           createdAt: Date.now(),
         })
         .run();
@@ -121,6 +123,7 @@ export function getDb() {
   globalForDb.roundupSqlite.exec(SCHEMA);
   ensureTodoColumns(globalForDb.roundupSqlite);
   ensureNoteColumns(globalForDb.roundupSqlite);
+  ensureSettingsColumns(globalForDb.roundupSqlite);
   ensureOwner(globalForDb.roundupSqlite);
   return globalForDb.roundupDb;
 }
@@ -131,6 +134,13 @@ function ensureTodoColumns(sqlite: Database.Database) {
   if (!names.has("card_printed_at")) sqlite.exec("ALTER TABLE todos ADD COLUMN card_printed_at INTEGER");
   if (!names.has("description")) sqlite.exec("ALTER TABLE todos ADD COLUMN description TEXT NOT NULL DEFAULT ''");
   if (!names.has("created_by")) sqlite.exec("ALTER TABLE todos ADD COLUMN created_by INTEGER");
+}
+
+function ensureSettingsColumns(sqlite: Database.Database) {
+  const columns = sqlite.prepare("PRAGMA table_info(settings)").all() as Array<{ name: string }>;
+  if (!columns.some((column) => column.name === "member_todos_auto_print")) {
+    sqlite.exec("ALTER TABLE settings ADD COLUMN member_todos_auto_print INTEGER NOT NULL DEFAULT 1");
+  }
 }
 
 function ensureNoteColumns(sqlite: Database.Database) {

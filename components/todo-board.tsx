@@ -19,12 +19,14 @@ export function TodoBoard({
   role,
   userId,
   canPrint,
+  memberAutoPrint,
 }: {
   todos: TodoItem[];
   today: string;
   role: Role;
   userId: number;
   canPrint: boolean;
+  memberAutoPrint: boolean;
 }) {
   const router = useRouter();
   const [column, setColumn] = useState<TodoStatus>(todos.some((todo) => todo.status === "pending") ? "pending" : "new");
@@ -100,7 +102,9 @@ export function TodoBoard({
               </p>
             </>
           ) : (
-            <p className="text-sm text-muted">This stays pending until the owner approves it.</p>
+            <p className="text-sm text-muted">
+              {memberAutoPrint ? "This prints with the next morning slip." : "This stays pending until the owner approves it."}
+            </p>
           )}
           {error ? (
             <p className="error" role="alert">

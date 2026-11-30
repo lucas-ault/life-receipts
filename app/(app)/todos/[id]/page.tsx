@@ -1,8 +1,8 @@
 import { notFound } from "next/navigation";
 import { TodoEditor, type TodoItem } from "@/components/todo-editor";
-import { canSeeTodo, isRole } from "@/lib/access";
+import { isRole } from "@/lib/access";
 import { currentUser } from "@/lib/session";
-import { getSettings, getTodo, listTodoNotes, listUsers } from "@/lib/store";
+import { getSettings, getVisibleTodo, listTodoNotes, listUsers } from "@/lib/store";
 import { dateKey } from "@/lib/time";
 import { isTodoStatus } from "@/lib/todos";
 
@@ -12,8 +12,8 @@ export default async function TodoCardPage({ params }: { params: Promise<{ id: s
   const user = await currentUser();
   if (!user || !isRole(user.role)) return null;
   const id = Number((await params).id);
-  const todo = Number.isInteger(id) && id > 0 ? getTodo(id) : undefined;
-  if (!todo || !isTodoStatus(todo.status) || !canSeeTodo(user.role, todo, user.id)) notFound();
+  const todo = Number.isInteger(id) && id > 0 ? getVisibleTodo(id, user) : undefined;
+  if (!todo || !isTodoStatus(todo.status)) notFound();
   const names = new Map(listUsers().map((person) => [person.id, person.name]));
   const item: TodoItem = {
     id: todo.id,

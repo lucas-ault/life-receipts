@@ -132,5 +132,17 @@ export function parsePrinter(input: Record<string, unknown>) {
   if (!isTimeZone(timezone)) throw new HttpError("Choose a timezone.");
   if (!units) throw new HttpError("Choose Fahrenheit or Celsius.");
   if (printEnabled && !printerHost) throw new HttpError("Add the printer address before turning on the morning print.");
-  return { printerHost, printerPort, paperWidth, printTime, timezone, units, printEnabled };
+  if (typeof input.memberTodosAutoPrint !== "boolean") {
+    throw new HttpError("Choose what happens to user to-dos.");
+  }
+  return {
+    printerHost,
+    printerPort,
+    paperWidth,
+    printTime,
+    timezone,
+    units,
+    printEnabled,
+    memberTodosAutoPrint: input.memberTodosAutoPrint,
+  };
 }

@@ -18,6 +18,7 @@ import {
   type User,
 } from "@/db/schema";
 import type { TodoStatus } from "./todos";
+import { canSeeTodo, type Role } from "./access";
 import { getDb } from "./db";
 
 export function getSettings(): Settings {
@@ -127,10 +128,6 @@ export function markNotesPrinted(ids: number[], printedAt = Date.now()) {
   }
 }
 
-export function listTodos(): Todo[] {
-  return getDb().select().from(todos).orderBy(asc(todos.dueDate), asc(todos.id)).all();
-}
-
 export function listOpenTodos(): Todo[] {
   return getDb()
     .select()
@@ -142,6 +139,25 @@ export function listOpenTodos(): Todo[] {
 
 export function getTodo(id: number) {
   return getDb().select().from(todos).where(eq(todos.id, id)).get();
+}
+
+export function listVisibleTodos(user: { id: number; role: Role }): Todo[] {
+  const db = getDb();
+  if (user.role === "owner") {
+    return db.select().from(todos).orderBy(asc(todos.dueDate), asc(todos.id)).all();
+  }
+  return db
+    .select()
+    .from(todos)
+    .where(eq(todos.createdBy, user.id))
+    .orderBy(asc(todos.dueDate), asc(todos.id))
+    .all();
+}
+
+export function getVisibleTodo(id: number, user: { id: number; role: Role }): Todo | undefined {
+  const todo = getTodo(id);
+  if (!todo || !canSeeTodo(user.role, todo, user.id)) return undefined;
+  return todo;
 }
 
 export function listUnprintedTodoCards(): Todo[] {

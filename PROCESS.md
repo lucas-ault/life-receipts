@@ -18,7 +18,7 @@ The slip can include:
 
 After a successful slip, each approved to-do that has never had a card prints as its own tear-off. The card shows the title, a short description, and the due date on the left, and a QR code on the right that opens `/todos/[id]`. The slip itself prints a QR to `/todos` only when at least one to-do is open.
 
-There is one owner and any number of members. The owner has the full dashboard. Members can open notes and to-dos only. A member’s new to-do starts as pending and stays off the slip and off the tear-off cards until the owner approves it.
+There is one owner and any number of members. The owner has the full dashboard. Members can open notes and to-dos only. A member’s new to-do starts as `new` and prints with the next slip and card by default. When the owner turns off the auto-print toggle on the printer page, it starts as `pending` instead and stays off the slip and off the tear-off cards until the owner approves it.
 
 State is SQLite at `data/roundup.sqlite`, bind-mounted into Docker as `./data`. That folder also holds the session secret when one is not set in the environment. `docker compose down` does not delete it. A backup is a copy of `data/`.
 

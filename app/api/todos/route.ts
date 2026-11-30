@@ -3,7 +3,7 @@ import { errorResponse } from "@/lib/api";
 import { asRecord, HttpError, readJson } from "@/lib/http";
 import { printTodoCard } from "@/lib/print-job";
 import { currentUser } from "@/lib/session";
-import { insertTodo } from "@/lib/store";
+import { getSettings, insertTodo } from "@/lib/store";
 import { parseTodo } from "@/lib/validate";
 
 export async function POST(request: Request) {
@@ -11,7 +11,7 @@ export async function POST(request: Request) {
     const user = await currentUser();
     if (!user || !isRole(user.role)) return Response.json({ error: "Sign in required." }, { status: 401 });
     const parsed = parseTodo(asRecord(await readJson(request)));
-    const status = initialTodoStatus(user.role);
+    const status = initialTodoStatus(user.role, getSettings().memberTodosAutoPrint);
     const id = insertTodo({
       title: parsed.title,
       description: parsed.description,

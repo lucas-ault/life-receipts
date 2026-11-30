@@ -115,19 +115,19 @@ The owner manages places, the calendar, the printer, and the user list. From Use
 
 ![Password shown once](docs/images/password-once.png)
 
-That person can sign in only to add notes and to-dos. Printer, Places, Calendar, and Users send them back to the to-do board.
+That person can sign in only to add notes and to-dos. Printer, Places, Calendar, and Users send them back to the to-do board. They see only the to-dos they created; the owner sees everything.
 
 ![A member’s board](docs/images/member-board.png)
 
 ![A note from a member](docs/images/member-notes.png)
 
-A to-do they add stays in Pending until the owner approves it. Pending items stay off the slip and off the tear-off cards.
+A to-do they add prints with the next morning slip by default, and it prints as its own tear-off card. Turn off "User to-dos print automatically" on the Printer page and their to-dos instead stay in Pending until the owner approves them. Pending items stay off the slip and off the tear-off cards.
 
 ![Approve a to-do](docs/images/approve-todo.png)
 
 ## To-dos
 
-The board has Pending, New, In progress, and Done. Open items stay on the slip past their due date. Done items leave the slip. On a phone, one column shows at a time. Each to-do uses the account name of the person who added it, on the board, the slip, and the tear-off card.
+The board has Pending, New, In progress, and Done. Open items stay on the slip past their due date. Done items leave the slip. On a phone, one column shows at a time. Each to-do uses the account name of the person who added it, on the board, the slip, and the tear-off card. Each person sees only the to-dos they created; the owner sees them all.
 
 ![To-dos](docs/images/todos.png)
 

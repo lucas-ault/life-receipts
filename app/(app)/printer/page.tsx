@@ -29,6 +29,7 @@ export default function PrinterPage() {
           printEnabled: settings.printEnabled,
           timezone: settings.timezone,
           units: settings.units,
+          memberTodosAutoPrint: settings.memberTodosAutoPrint,
         }}
       />
     </>

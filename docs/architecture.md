@@ -21,7 +21,7 @@ flowchart TD
   role -->|member| limited[NotesAndTodos]
 ```
 
-Members who ask for another page are sent to `/todos`. Owner-only APIs return 403. A member can add a note, add a to-do, and comment on a to-do they are allowed to see. They can edit or remove a to-do only while it is still pending and they created it.
+Members who ask for another page are sent to `/todos`. Owner-only APIs return 403. A member can add a note, add a to-do, and comment on or edit the to-dos they created; they see only the to-dos they created, and the owner sees everything.
 
 The unlisted `/p/[token]` page does not use an account. It accepts a few notes per address and shows notes that have not printed yet. A note or to-do from a signed-in person uses that account’s name. The shared page keeps the name the visitor types.
 
@@ -29,8 +29,9 @@ The unlisted `/p/[token]` page does not use an account. It accepts a few notes p
 
 ```mermaid
 flowchart LR
-  member[Member] -->|create| pending[Pending]
-  owner[Owner] -->|createOrApprove| official[New]
+  member[Member] -->|create| official[New]
+  member -.->|auto-print off| pending[Pending]
+  owner[Owner] -->|createOrApprove| official
   pending -->|approve| official
   official --> progress[InProgress]
   progress --> done[Done]
@@ -38,7 +39,7 @@ flowchart LR
   pending -.->|excluded| slip
 ```
 
-Pending items are not part of the morning slip and do not get a tear-off card. Approving a to-do sets it to new, which leaves `card_printed_at` empty so the next successful morning slip prints the card. Printing a card at creation is owner-only and still refuses a pending item.
+Member to-dos print automatically by default, the way owner to-dos do. When "User to-dos print automatically" is turned off on the printer page, a member's to-do starts in Pending instead and stays off the slip and off the tear-off cards until the owner approves it. Approving a to-do sets it to new, which leaves `card_printed_at` empty so the next successful morning slip prints the card. Printing a card at creation is owner-only and still refuses a pending item.
 
 ![Tear-off card](images/card-6.png)
 
@@ -66,7 +67,7 @@ The ticket lays the title, short description, and due date on the left. The code
 
 | Table | Holds |
 | --- | --- |
-| settings | Timezone, units, print time, printer, Google tokens, public note token |
+| settings | Timezone, units, print time, printer, Google tokens, public note token, user to-do auto-print |
 | users | Name, username, password hash, role |
 | places | Weather and headline sources |
 | notes | Slip notes, pending until a successful print |
