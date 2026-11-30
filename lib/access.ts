@@ -6,8 +6,9 @@ export function isRole(value: unknown): value is Role {
   return value === "owner" || value === "member";
 }
 
-export function initialTodoStatus(role: Role): TodoStatus {
-  return role === "member" ? "pending" : "new";
+export function initialTodoStatus(role: Role, memberTodosAutoPrint = true): TodoStatus {
+  if (role !== "member") return "new";
+  return memberTodosAutoPrint ? "new" : "pending";
 }
 
 export function memberMayOpen(pathname: string) {
@@ -15,11 +16,10 @@ export function memberMayOpen(pathname: string) {
 }
 
 export function memberCanEditTodo(todo: { createdBy: number | null; status: string }, userId: number) {
-  return todo.createdBy === userId && todo.status === "pending";
+  return todo.createdBy === userId;
 }
 
 export function canSeeTodo(role: Role, todo: { createdBy: number | null; status: string }, userId: number) {
   if (role === "owner") return true;
-  if (todo.status !== "pending") return true;
   return todo.createdBy === userId;
 }

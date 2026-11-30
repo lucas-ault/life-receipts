@@ -2,7 +2,7 @@ import { isRole, memberCanEditTodo } from "@/lib/access";
 import { errorResponse } from "@/lib/api";
 import { asRecord, HttpError, readJson } from "@/lib/http";
 import { currentUser } from "@/lib/session";
-import { deleteTodo, getTodo, updateTodo } from "@/lib/store";
+import { deleteTodo, getVisibleTodo, updateTodo } from "@/lib/store";
 import { parseTodoPatch } from "@/lib/validate";
 
 async function idFrom(context: { params: Promise<{ id: string }> }) {
@@ -16,7 +16,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     const user = await currentUser();
     if (!user || !isRole(user.role)) return Response.json({ error: "Sign in required." }, { status: 401 });
     const id = await idFrom(context);
-    const todo = getTodo(id);
+    const todo = getVisibleTodo(id, user);
     if (!todo) throw new HttpError("That to-do was not found.", 404);
     if (user.role === "member" && !memberCanEditTodo(todo, user.id)) {
       throw new HttpError("That to-do can no longer be changed.", 403);
@@ -35,7 +35,7 @@ export async function DELETE(_request: Request, context: { params: Promise<{ id:
     const user = await currentUser();
     if (!user || !isRole(user.role)) return Response.json({ error: "Sign in required." }, { status: 401 });
     const id = await idFrom(context);
-    const todo = getTodo(id);
+    const todo = getVisibleTodo(id, user);
     if (!todo) throw new HttpError("That to-do was not found.", 404);
     if (user.role === "member" && !memberCanEditTodo(todo, user.id)) {
       throw new HttpError("That to-do can no longer be changed.", 403);

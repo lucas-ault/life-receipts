@@ -11,6 +11,7 @@ type PrinterValues = {
   printEnabled: boolean;
   timezone: string;
   units: string;
+  memberTodosAutoPrint: boolean;
 };
 
 export function PrinterForm({ values, timeZones }: { values: PrinterValues; timeZones: string[] }) {
@@ -31,6 +32,7 @@ export function PrinterForm({ values, timeZones }: { values: PrinterValues; time
       printEnabled: data.get("printEnabled") === "on",
       timezone: data.get("timezone"),
       units: data.get("units"),
+      memberTodosAutoPrint: data.get("memberTodosAutoPrint") === "on",
     };
     setPending(true);
     setError("");
@@ -119,6 +121,13 @@ export function PrinterForm({ values, timeZones }: { values: PrinterValues; time
         <input type="checkbox" name="printEnabled" defaultChecked={values.printEnabled} />
         Print every morning
       </label>
+      <label className="check">
+        <input type="checkbox" name="memberTodosAutoPrint" defaultChecked={values.memberTodosAutoPrint} />
+        User to-dos print automatically
+      </label>
+      <p className="-mt-4 text-sm text-muted">
+        Leave this on and member to-dos print with the next morning slip. Turn it off and they wait in Pending for your approval.
+      </p>
       {error ? (
         <p className="error" role="alert">
           {error}

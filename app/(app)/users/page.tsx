@@ -17,8 +17,8 @@ export default async function UsersPage() {
     <>
       <h1 className="font-serif text-4xl tracking-tight">Users</h1>
       <p className="mt-3 max-w-xl text-muted">
-        The owner manages the printer, calendar, and places. Other people can sign in to add notes and to-dos. Their to-dos wait for approval before
-        they print. If this app already had a password, it now signs in as <span className="font-mono">owner</span>.
+        The owner manages the printer, calendar, and places. Members sign in to add notes and to-dos, and see only the to-dos they created. Their to-dos print automatically by default; turn off "User to-dos print automatically" in the Printer page to have them wait in Pending for approval. If this app
+        already had a password, it now signs in as <span className="font-mono">owner</span>.
       </p>
       <UserManager people={people} />
     </>

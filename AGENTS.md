@@ -28,7 +28,7 @@ Do not open that file from the host while the container is running. On Docker De
 
 ## Accounts
 
-There is one owner and any number of members. The session cookie is `roundup_session` and carries the user id and role. Members can open `/notes` and `/todos` only. Member-created to-dos start as `pending` and must not be included in `listOpenTodos` or `listUnprintedTodoCards`.
+There is one owner and any number of members. The session cookie is `roundup_session` and carries the user id and role. The owner sees every to-do; a member sees only the to-dos they created. Members can open `/notes` and `/todos` only. Member-created to-dos start as `new` by default and print with the next slip and card. When the owner turns off "User to-dos print automatically" in the printer page, member-created to-dos start as `pending` instead and must not be included in `listOpenTodos` or `listUnprintedTodoCards`.
 
 If `settings.password_hash` exists and `users` is empty, startup copies that hash onto the username `owner`.
 

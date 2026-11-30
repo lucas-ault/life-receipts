@@ -15,6 +15,7 @@ export const settings = sqliteTable("settings", {
   selectedCalendarName: text("selected_calendar_name"),
   publicToken: text("public_token").notNull(),
   headlineLimit: integer("headline_limit").notNull().default(3),
+  memberTodosAutoPrint: integer("member_todos_auto_print", { mode: "boolean" }).notNull().default(true),
   createdAt: integer("created_at").notNull(),
 });
 
