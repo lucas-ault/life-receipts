@@ -18,6 +18,7 @@ export type TodoItem = {
   title: string;
   description: string;
   dueDate: string;
+  daybook?: boolean;
   status: TodoStatus;
   createdBy: number | null;
   authorName: string;
@@ -111,6 +112,7 @@ export function TodoEditor({
       {role === "owner" ? (
         <div className="mt-6 grid grid-cols-3 gap-2" role="group" aria-label="Status">
           {OFFICIAL.map((status) => {
+            if (todo.daybook && todo.status==="pending" && status!=="new") return null;
             const selected = todo.status === status;
             const label = status === "new" && todo.status === "pending" ? "Approve" : TODO_STATUS_LABELS[status];
             return (
@@ -193,7 +195,7 @@ export function TodoEditor({
               });
             }}
           >
-            Remove
+            {todo.daybook && todo.status==="pending" ? "Decline paper" : "Remove"}
           </button>
         ) : null}
         {onClose ? (

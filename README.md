@@ -195,3 +195,11 @@ npm run build
 How the pieces fit is in [docs/architecture.md](docs/architecture.md). Notes for agents working in this repo are in [AGENTS.md](AGENTS.md).
 
 Fonts for the printed slip are Newsreader and IBM Plex Mono, both under the SIL Open Font License. Copies of the license are in `assets/fonts/`. Weather data is credited on the slip (Open-Meteo, CC BY 4.0).
+
+## Optional Daybook connection
+
+Sign in as the owner over HTTPS and open **Printer → Daybook → Create pairing key**. Copy the one-time key into **Daybook → Connections → Life Receipts**. Use the same HTTPS origin as APP_URL. Keep the key out of chat, URLs, logs and Git. Replacing or disconnecting the key immediately revokes it. Pairing is disabled on new installations.
+
+The key allows submitting proposals and polling status for this one integration. It cannot approve, print, modify existing tasks, read notes or list the household board. A proposed card stays Pending until the owner approves it. Declining or deleting a card leaves a tombstone so a retry cannot print another copy. The editor and QR link use the normal household login.
+
+The first upgrade from an existing installation creates a consistent local snapshot at data/before-daybook.sqlite before adding tables. Keep a separate off-host backup. After restoring an older database, revoke the pairing, rotate the daybook_access epoch offline and reconcile the paired Daybook before accepting new proposals.

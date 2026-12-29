@@ -3,7 +3,7 @@ import type { TodoItem } from "@/components/todo-editor";
 import { isRole } from "@/lib/access";
 import { householdTodoUrl } from "@/lib/origin";
 import { currentUser } from "@/lib/session";
-import { getSettings, listTodoNotes, listVisibleTodos, listUsers } from "@/lib/store";
+import { paperIds, getSettings, listTodoNotes, listVisibleTodos, listUsers } from "@/lib/store";
 import { dateKey } from "@/lib/time";
 import { isTodoStatus } from "@/lib/todos";
 
@@ -14,6 +14,7 @@ export default async function TodosPage() {
   if (!user || !isRole(user.role)) return null;
   const settings = getSettings();
   const today = dateKey(new Date(), settings.timezone);
+  const linked = user.role==="owner" ? paperIds() : new Set<number>();
   const names = new Map(listUsers().map((person) => [person.id, person.name]));
   const notes = listTodoNotes();
   const todos: TodoItem[] = listVisibleTodos(user).flatMap((todo) => {
@@ -26,7 +27,7 @@ export default async function TodosPage() {
         dueDate: todo.dueDate,
         status: todo.status,
         createdBy: todo.createdBy,
-        authorName: todo.createdBy ? (names.get(todo.createdBy) ?? "Removed") : "",
+        daybook: linked.has(todo.id), authorName: linked.has(todo.id) ? "Daybook" : todo.createdBy ? (names.get(todo.createdBy) ?? "Removed") : "",
         notes: notes
           .filter((note) => note.todoId === todo.id)
           .map((note) => ({

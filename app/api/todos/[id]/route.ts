@@ -2,7 +2,7 @@ import { isRole, memberCanEditTodo } from "@/lib/access";
 import { errorResponse } from "@/lib/api";
 import { asRecord, HttpError, readJson } from "@/lib/http";
 import { currentUser } from "@/lib/session";
-import { deleteTodo, getVisibleTodo, updateTodo } from "@/lib/store";
+import { paperIds, deleteTodo, getVisibleTodo, updateTodo } from "@/lib/store";
 import { parseTodoPatch } from "@/lib/validate";
 
 async function idFrom(context: { params: Promise<{ id: string }> }) {
@@ -23,6 +23,8 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     }
     const patch = parseTodoPatch(asRecord(await readJson(request)));
     if (user.role === "member" && patch.status) throw new HttpError("Only the owner can change status.", 403);
+    if (todo.status==="pending" && patch.status && patch.status!=="new" && paperIds().has(id))
+      throw new HttpError("Approve this proposal first.",409);
     updateTodo(id, patch);
     return Response.json({ ok: true });
   } catch (error) {

@@ -1,0 +1,49 @@
+import Database from "better-sqlite3";
+import { randomUUID } from "node:crypto";
+import { expect, test } from "vitest";
+import { daybookSchema, rotate, authenticate, changes, propose } from "./daybook";
+
+function fixture() {
+  const db=new Database(":memory:");
+  db.exec("CREATE TABLE todos(id INTEGER PRIMARY KEY AUTOINCREMENT,title TEXT,description TEXT,due_date TEXT,status TEXT,created_at INTEGER,updated_at INTEGER,card_printed_at INTEGER)");
+  db.exec(daybookSchema);
+  db.exec(daybookSchema);
+  return db;
+}
+const task={title:"Reserve tent",description:"Tent B",dueDate:"2027-01-03"};
+
+test("pairing is disabled by default and revocable",()=>{
+  const db=fixture();
+  const request=(key:string|null)=>new Request("https://example.test",{headers:{authorization:"Bearer "+key}});
+  expect(()=>authenticate(db,request(null))).toThrow();
+  const key=rotate(db,true);
+  expect(authenticate(db,request(key))).toBeTruthy();
+  rotate(db,false);
+  expect(()=>authenticate(db,request(key))).toThrow();
+});
+
+test("submission is idempotent, pending and isolated from all other tasks",()=>{
+  const db=fixture(),id=randomUUID();
+  for(const wrong of [{printCard:true},{status:"new"},{dueDate:"2027-02-31"},{title:" "},{notes:"private"}])
+    expect(()=>propose(db,id,{...task,...wrong})).toThrow();
+  expect(propose(db,id,task).code).toBe(201);
+  for(let i=0;i<3;i++) expect(propose(db,id,task)).toMatchObject({code:200,body:{status:"pending"}});
+  expect(()=>propose(db,id,{...task,title:"Changed"})).toThrow();
+  expect(db.prepare("SELECT * FROM todos WHERE status IN ('new','in_progress')").all()).toHaveLength(0);
+  expect(()=>db.exec("UPDATE todos SET status='done'")).toThrow();
+  db.exec("UPDATE todos SET status='new'; UPDATE todos SET title='Private edit',due_date='2027-02-01'; UPDATE todos SET status='done'; UPDATE todos SET status='new'; INSERT INTO todos(title,status) VALUES('Other','new'); UPDATE todos SET status='done'");
+  expect(propose(db,id,task).body.status).toBe("done");
+  const page=changes(db,0,2);
+  expect(page.more).toBe(true);
+  const rest=changes(db,page.cursor,100);
+  expect(rest.events).toHaveLength(4);
+  expect(JSON.stringify(rest)).not.toMatch(/Private|Other|tent/);
+  expect(changes(db,rest.cursor,1).cursor).toBe(rest.cursor);
+  expect(()=>changes(db,1000,10)).toThrow();
+  db.exec("DELETE FROM todos");
+  expect(propose(db,id,task)).toMatchObject({code:410,body:{status:"deleted"}});
+  const other=randomUUID();
+  propose(db,other,task);
+  db.exec("DELETE FROM todos");
+  expect(propose(db,other,task)).toMatchObject({code:410,body:{status:"declined"}});
+});

@@ -1,10 +1,15 @@
+import { DaybookPair } from "@/components/daybook-pair";
+import { access } from "@/lib/daybook";
+import { getDb } from "@/lib/db";
+import { currentUser } from "@/lib/session";
 import { PrinterForm } from "@/components/printer-form";
 import { getSettings, latestJob } from "@/lib/store";
 import { formatClock } from "@/lib/time";
 
 export const metadata = { title: "Printer" };
 
-export default function PrinterPage() {
+export default async function PrinterPage() {
+  const owner = (await currentUser())?.role === "owner";
   const settings = getSettings();
   const job = latestJob();
   const zones = Intl.supportedValuesOf("timeZone");
@@ -32,6 +37,7 @@ export default function PrinterPage() {
           memberTodosAutoPrint: settings.memberTodosAutoPrint,
         }}
       />
+      {owner && <DaybookPair enabled={Boolean(access(getDb().$client).digest)} />}
     </>
   );
 }

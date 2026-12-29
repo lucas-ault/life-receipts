@@ -1,5 +1,6 @@
 import "server-only";
 
+import { daybookSchema } from "./daybook";
 import Database from "better-sqlite3";
 import { drizzle } from "drizzle-orm/better-sqlite3";
 import { randomBytes } from "crypto";
@@ -96,6 +97,15 @@ export function getDb() {
     fs.mkdirSync(dir, { recursive: true });
     const sqlite = new Database(path.join(dir, "roundup.sqlite"));
     sqlite.pragma("journal_mode = WAL");
+    if (sqlite.prepare("SELECT 1 FROM sqlite_master WHERE name='todos'").get() &&
+        !sqlite.prepare("SELECT 1 FROM sqlite_master WHERE name='daybook_access'").get()) {
+      const backup = path.join(dir,"before-daybook.sqlite");
+      if (!fs.existsSync(backup)) {
+        fs.rmSync(backup+".tmp",{force:true});
+        sqlite.prepare("VACUUM INTO ?").run(backup+".tmp");
+        fs.renameSync(backup+".tmp",backup);
+      }
+    }
     sqlite.exec(SCHEMA);
     const db = drizzle(sqlite, { schema });
     const existing = sqlite.prepare("SELECT id FROM settings WHERE id = 1").get();
@@ -117,6 +127,8 @@ export function getDb() {
         })
         .run();
     }
+    ensureTodoColumns(sqlite);
+    sqlite.transaction(()=>sqlite.exec(daybookSchema))();
     globalForDb.roundupSqlite = sqlite;
     globalForDb.roundupDb = db;
   }

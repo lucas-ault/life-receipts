@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { TodoEditor, type TodoItem } from "@/components/todo-editor";
 import { isRole } from "@/lib/access";
 import { currentUser } from "@/lib/session";
-import { getSettings, getVisibleTodo, listTodoNotes, listUsers } from "@/lib/store";
+import { paperIds, getSettings, getVisibleTodo, listTodoNotes, listUsers } from "@/lib/store";
 import { dateKey } from "@/lib/time";
 import { isTodoStatus } from "@/lib/todos";
 
@@ -14,6 +14,7 @@ export default async function TodoCardPage({ params }: { params: Promise<{ id: s
   const id = Number((await params).id);
   const todo = Number.isInteger(id) && id > 0 ? getVisibleTodo(id, user) : undefined;
   if (!todo || !isTodoStatus(todo.status)) notFound();
+  const linked = user.role==="owner" ? paperIds() : new Set<number>();
   const names = new Map(listUsers().map((person) => [person.id, person.name]));
   const item: TodoItem = {
     id: todo.id,
@@ -22,7 +23,7 @@ export default async function TodoCardPage({ params }: { params: Promise<{ id: s
     dueDate: todo.dueDate,
     status: todo.status,
     createdBy: todo.createdBy,
-    authorName: todo.createdBy ? (names.get(todo.createdBy) ?? "Removed") : "",
+    daybook: linked.has(todo.id), authorName: linked.has(todo.id) ? "Daybook" : todo.createdBy ? (names.get(todo.createdBy) ?? "Removed") : "",
     notes: listTodoNotes(todo.id).map((note) => ({
       id: note.id,
       body: note.body,

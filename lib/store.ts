@@ -257,3 +257,8 @@ export function hasFreshRunning(now = Date.now()) {
     .all()
     .some((job) => job.startedAt > now - 2 * 60 * 1000);
 }
+
+export function paperIds() {
+  const ids=getDb().$client.prepare("SELECT todo_id FROM daybook_links WHERE disposition IS NULL").all() as {todo_id:number}[];
+  return new Set(ids.map(row=>row.todo_id));
+}

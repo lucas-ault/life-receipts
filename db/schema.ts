@@ -89,3 +89,27 @@ export type User = typeof users.$inferSelect;
 export type Todo = typeof todos.$inferSelect;
 export type TodoNote = typeof todoNotes.$inferSelect;
 export type PrintJob = typeof printJobs.$inferSelect;
+
+export const daybookAccess = sqliteTable("daybook_access", {
+  id: integer("id").primaryKey(),
+  digest: text("digest"),
+  epoch: text("epoch").notNull(),
+});
+
+export const daybookLinks = sqliteTable("daybook_links", {
+  externalId: text("external_id").primaryKey(),
+  todoId: integer("todo_id").notNull().unique(),
+  payloadHash: text("payload_hash").notNull(),
+  revision: integer("revision").notNull().default(1),
+  disposition: text("disposition"),
+});
+
+export const daybookEvents = sqliteTable("daybook_events", {
+  seq: integer("seq").primaryKey({ autoIncrement: true }),
+  externalId: text("external_id").notNull(),
+  todoId: integer("todo_id").notNull(),
+  revision: integer("revision").notNull(),
+  event: text("event").notNull(),
+  status: text("status").notNull(),
+  dueDate: text("due_date").notNull(),
+});
