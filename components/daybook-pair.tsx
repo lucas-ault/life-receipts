@@ -22,7 +22,7 @@ export function DaybookPair({enabled}:{enabled:boolean}) {
   }
   return <section className="mt-10 max-w-xl border-t border-ink/15 pt-6">
     <h2 className="font-serif text-2xl">Daybook</h2>
-    <p className="my-3 text-muted">Send tasks to Pending and sync their status. You approve each card before it can print.</p>
+    <p className="my-3 text-muted">Sync task status with Daybook. If automatic printing is enabled on the server, cards approved in Daybook print immediately. Other submissions wait in Pending.</p>
     <button type="button" className="btn btn-quiet" disabled={busy} onClick={()=>update(true)}>{active?"Replace pairing key":"Create pairing key"}</button>
     {active && <button type="button" className="btn btn-quiet ml-2" disabled={busy} onClick={()=>update(false)}>Disconnect</button>}
     {error && <p role="alert">Could not update the connection. Check your sign-in and app address.</p>}

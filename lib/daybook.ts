@@ -77,10 +77,14 @@ export function propose(db: Database.Database, externalId: string, raw: unknown)
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(externalId))
     throw new HttpError("Invalid identifier.");
   const input = asRecord(raw);
-  if (Object.keys(input).some(k=>!["title","description","dueDate"].includes(k) || typeof input[k]!=="string"))
+  const approved=input.approved===true && process.env.DAYBOOK_AUTO_PRINT==="1";
+  if (Object.keys(input).some(k=>k==="approved" ? !approved :
+      !["title","description","dueDate"].includes(k) || typeof input[k]!=="string"))
     throw new HttpError("Unexpected field.");
   const { title, description, dueDate } = parseTodo(input);
-  const hash = digest(JSON.stringify([title,description,dueDate]));
+  if (approved && !description) throw new HttpError("Include a short description.");
+  const initial=approved?"new":"pending";
+  const hash = digest(JSON.stringify(approved?[title,description,dueDate,true]:[title,description,dueDate]));
   return db.transaction(() => {
     const link = db.prepare("SELECT * FROM daybook_links WHERE external_id=?").get(externalId) as
       {payload_hash:string;disposition:string|null;todo_id:number;revision:number}|undefined;
@@ -90,10 +94,10 @@ export function propose(db: Database.Database, externalId: string, raw: unknown)
     if (!todoId) {
       const now = Date.now();
       todoId = Number(db.prepare(`INSERT INTO todos(title,description,due_date,status,created_at,updated_at)
-        VALUES(?,?,?,'pending',?,?)`).run(title,description,dueDate,now,now).lastInsertRowid);
+        VALUES(?,?,?,?,?,?)`).run(title,description,dueDate,initial,now,now).lastInsertRowid);
       db.prepare("INSERT INTO daybook_links(external_id,todo_id,payload_hash) VALUES(?,?,?)").run(externalId,todoId,hash);
       db.prepare(`INSERT INTO daybook_events(external_id,todo_id,revision,event,status,due_date)
-        VALUES(?,?,1,'submitted','pending',?)`).run(externalId,todoId,dueDate);
+        VALUES(?,?,1,?,?,?)`).run(externalId,todoId,approved?'approved':'submitted',initial,dueDate);
     }
     const current=db.prepare("SELECT status,due_date AS dueDate FROM todos WHERE id=?").get(todoId) as {status:string;dueDate:string};
     return {code:link?200:201,body:{externalId,todoId,revision:link?.revision ?? 1,...current,editorPath:"/todos/"+todoId}};

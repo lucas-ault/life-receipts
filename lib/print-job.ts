@@ -49,12 +49,13 @@ export async function printRoundup(trigger: "schedule" | "manual") {
   });
 }
 
-export async function printTodoCard(id: number) {
+export async function printTodoCard(id: number, onlyIfUnprinted = false) {
   return withPrinter(async (settings) => {
     const todo = getTodo(id);
     if (!todo || (todo.status !== "new" && todo.status !== "in_progress")) {
       throw new HttpError("That to-do is not on the board.");
     }
+    if (onlyIfUnprinted && todo.cardPrintedAt != null) return;
     await sendTodoCard(settings, todo);
   });
 }

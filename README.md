@@ -200,7 +200,7 @@ Fonts for the printed slip are Newsreader and IBM Plex Mono, both under the SIL 
 
 Sign in as the owner over HTTPS and open **Printer → Daybook → Create pairing key**. Copy the one-time key into **Daybook → Connections → Life Receipts**. Use the same HTTPS origin as APP_URL. Keep the key out of chat, URLs, logs and Git. Replacing or disconnecting the key immediately revokes it. Pairing is disabled on new installations.
 
-The key allows submitting proposals and polling status for this one integration. It cannot approve, print, modify existing tasks, read notes or list the household board. A proposed card stays Pending until the owner approves it. Declining or deleting a card leaves a tombstone so a retry cannot print another copy. The editor and QR link use the normal household login.
+Proposals default to Pending. Set `DAYBOOK_AUTO_PRINT=1` only for a trusted installation. The paired client can then send `approved: true` with a new card to print it immediately. Replaying the same submission cannot launch a second print. Unprinted cards remain eligible for the morning run.
 
 The first upgrade from an existing installation creates a consistent local snapshot at data/before-daybook.sqlite before adding tables. Keep a separate off-host backup. After restoring an older database, revoke the pairing, rotate the daybook_access epoch offline and reconcile the paired Daybook before accepting new proposals.
 

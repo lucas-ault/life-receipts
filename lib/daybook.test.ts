@@ -121,3 +121,25 @@ test("only open approved Daybook cards without a print are offered",()=>{
     return (db.prepare("SELECT revision FROM daybook_links").get() as {revision:number}).revision;
   }
 });
+
+test("approved cards require opt-in and only the first request creates a printable card",()=>{
+  const db=fixture(), id=randomUUID(), approved={...task,approved:true};
+  const old=process.env.DAYBOOK_AUTO_PRINT;
+  try {
+    delete process.env.DAYBOOK_AUTO_PRINT;
+    expect(()=>propose(db,id,approved)).toThrow();
+    process.env.DAYBOOK_AUTO_PRINT="1";
+    expect(()=>propose(db,id,{...approved,description:""})).toThrow();
+    expect(propose(db,id,approved)).toMatchObject({code:201,body:{status:"new"}});
+    expect(propose(db,id,approved).code).toBe(200);
+    expect(changes(db,0,20).events).toHaveLength(1);
+    expect(changes(db,0,20).events[0]).toMatchObject({status:"new"});
+    const pending=randomUUID();
+    expect(propose(db,pending,task).body.status).toBe("pending");
+    expect(()=>propose(db,pending,approved)).toThrow();
+  } finally {
+    if(old===undefined) delete process.env.DAYBOOK_AUTO_PRINT;
+    else process.env.DAYBOOK_AUTO_PRINT=old;
+    db.close();
+  }
+});
