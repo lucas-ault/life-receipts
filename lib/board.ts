@@ -23,6 +23,15 @@ export function boardRows(db:Database.Database) {
   return db.prepare(query).all() as Row[];
 }
 
+// Keep pending and unlinked tasks private. Only expose identifiers and
+// revision-checked state, never a title or a way to print through the board.
+export function unprintedBoardRows(db:Database.Database) {
+  return db.prepare(`SELECT t.id, l.revision, t.status
+    FROM daybook_links l JOIN todos t ON t.id=l.todo_id
+    WHERE l.disposition IS NULL AND t.status IN ('new','in_progress')
+    AND t.card_printed_at IS NULL ORDER BY t.due_date,t.id`).all();
+}
+
 export function recordTag(db:Database.Database,id:number,printed:number) {
   db.prepare("INSERT OR REPLACE INTO board_prints(todo_id,printed) VALUES(?,?)").run(id,printed);
 }

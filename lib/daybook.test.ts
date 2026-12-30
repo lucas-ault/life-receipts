@@ -69,7 +69,7 @@ test("agenda replaces cancellations, deduplicates, expires and clears on revoke"
   expect(agendaFor(db,tomorrow,zone,now)).toBeNull();
 });
 
-import {boardRows,transition,recordTag,boardUndoUntil} from "./board";
+import {boardRows,transition,recordTag,boardUndoUntil,unprintedBoardRows} from "./board";
 test("board changes require an approved printed link and current revision",()=>{
   const db=fixture(),externalId=randomUUID();
   propose(db,externalId,task);
@@ -102,4 +102,22 @@ test("undo counts ten watched minutes across Pacific nights and DST",()=>{
     ["2026-03-07T21:55:00-08:00","2026-03-08T08:05:00-07:00"],
     ["2026-10-31T21:55:00-07:00","2026-11-01T08:05:00-08:00"]
   ]) expect(boardUndoUntil(Date.parse(start))).toBe(Date.parse(end));
+});
+
+test("only open approved Daybook cards without a print are offered",()=>{
+  const db=fixture();
+  propose(db,randomUUID(),task);
+  expect(unprintedBoardRows(db)).toEqual([]);
+  for (const status of ["new","in_progress"]) {
+    db.prepare("UPDATE todos SET status=?").run(status);
+    expect(unprintedBoardRows(db)).toEqual([{id:1,revision:boardRevision(),status}]);
+    expect(boardRows(db)).toEqual([]);
+  }
+  db.exec("UPDATE todos SET card_printed_at=100");
+  expect(unprintedBoardRows(db)).toEqual([]);
+  db.exec("UPDATE todos SET status='done',card_printed_at=NULL");
+  expect(unprintedBoardRows(db)).toEqual([]);
+  function boardRevision() {
+    return (db.prepare("SELECT revision FROM daybook_links").get() as {revision:number}).revision;
+  }
 });
