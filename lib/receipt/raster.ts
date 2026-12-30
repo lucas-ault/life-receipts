@@ -348,9 +348,9 @@ export function renderTicket(ticket: BoardTicket, width: number) {
   const serif = (size: number) => `560 ${size}px Newsreader`;
   const italic = (size: number) => `italic ${size}px "Newsreader Italic"`;
   const mono = (size: number, medium = false) => `${size}px ${medium ? "Plex Mono Medium" : "Plex Mono"}`;
-  const titleSize = wide ? 32 : 24;
+  const titleSize = wide ? 44 : 34;
   const descSize = wide ? 18 : 15;
-  const dueSize = wide ? 15 : 13;
+  const dueSize = wide ? 19 : 16;
   const ops: Op[] = [];
   let y = pad + 2;
 
@@ -361,55 +361,49 @@ export function renderTicket(ticket: BoardTicket, width: number) {
     y += Math.round(size * factor);
   };
 
-  addText(ticket.kicker.toUpperCase(), pad, mono(wide ? 12 : 11, true), "left", 2.2);
-  advance(wide ? 12 : 11, 1.2);
-  y += 8;
+  addText(ticket.kicker.toUpperCase(), pad, mono(dueSize, true), "left", 2.2);
+  addText(ticket.due, width - pad, mono(dueSize, true), "right");
+  advance(dueSize, 1.5);
   ops.push({ kind: "rule", x: pad, y, w: inner });
-  y += 16;
+  y += wide ? 22 : 16;
 
-  const matrix = qrMatrix(ticket.url);
-  const quiet = 4;
-  const moduleSize = 4;
-  const pixels = (matrix.size + quiet * 2) * moduleSize;
-  const gap = wide ? 20 : 14;
-  const textWidth = Math.max(96, inner - gap - pixels);
-  const qrLeft = width - pad - pixels;
-  const blockTop = y;
-  let textY = blockTop;
-  const pushLine = (line: string, font: string, size: number, factor: number) => {
-    addText(line, pad, font, "left", 0, textY);
-    textY += Math.round(size * factor);
-  };
-  for (const line of wrap(measure, ticket.title, serif(titleSize), textWidth)) {
-    pushLine(line, serif(titleSize), titleSize, 1.16);
+  for (const line of wrap(measure, ticket.title, serif(titleSize), inner)) {
+    addText(line, pad, serif(titleSize), "left");
+    advance(titleSize, 1.12);
   }
   if (ticket.description) {
-    textY += 6;
-    for (const line of wrap(measure, ticket.description, italic(descSize), textWidth)) {
-      pushLine(line, italic(descSize), descSize, 1.22);
+    y += 6;
+    for (const line of wrap(measure, ticket.description, italic(descSize), inner)) {
+      addText(line, pad, italic(descSize), "left");
+      advance(descSize, 1.3);
     }
   }
-  textY += 8;
-  pushLine(ticket.due, mono(dueSize), dueSize, 1.3);
   if (ticket.from) {
-    textY += 4;
-    pushLine(ticket.from, italic(dueSize), dueSize, 1.2);
+    y += 4;
+    for (const line of wrap(measure, ticket.from, italic(dueSize), inner)) {
+      addText(line, pad, italic(dueSize), "left");
+      advance(dueSize, 1.3);
+    }
   }
 
-  const captionSize = wide ? 12 : 11;
-  const captionFont = mono(captionSize);
-  const qrBlock = pixels + 8 + captionSize;
+  // Reserve four blank modules on every side and keep each cell on whole printer dots.
+  const matrix = qrMatrix(ticket.url);
+  const quiet = 4;
+  const extent = matrix.size + 2 * quiet;
+  const moduleSize = Math.min(wide ? 12 : 9, Math.floor(inner / extent));
+  if (moduleSize < 1) throw new Error("Card URL is too long to print.");
   ops.push({
     kind: "qr",
-    x: qrLeft + quiet * moduleSize,
-    y: blockTop + quiet * moduleSize,
+    x: Math.floor((width - matrix.size * moduleSize) / 2),
+    y: y + quiet * moduleSize,
     module: moduleSize,
     size: matrix.size,
     cells: matrix.cells,
   });
-  addText("Scan to update", qrLeft + pixels / 2, captionFont, "center", 0, blockTop + pixels + 8);
-  y = blockTop + Math.max(textY - blockTop, qrBlock);
-
+  y += extent * moduleSize;
+  const captionSize = wide ? 16 : 14;
+  addText("Scan to update", width / 2, mono(captionSize), "center");
+  advance(captionSize);
   const height = Math.ceil(y + pad);
   const canvas = createCanvas(width, height);
   const ctx = canvas.getContext("2d");

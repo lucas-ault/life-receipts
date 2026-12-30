@@ -44,11 +44,13 @@ export function TodoEditor({
 }) {
   const router = useRouter();
   const [error, setError] = useState("");
+  const [printedId, setPrintedId] = useState<number | null>(null);
   const [pending, setPending] = useState(false);
   const canEdit = role === "owner" || todo.createdBy === userId;
   const overdue = todo.status !== "done" && todo.dueDate < today;
 
   async function send(url: string, method: string, body?: unknown) {
+    setPrintedId(null);
     setPending(true);
     setError("");
     const response = await fetch(url, {
@@ -63,6 +65,7 @@ export function TodoEditor({
       return false;
     }
     if (payload.printError) setError(payload.printError);
+    else if (url === `/api/todos/${todo.id}/print`) setPrintedId(todo.id);
     router.refresh();
     return true;
   }
@@ -163,6 +166,7 @@ export function TodoEditor({
           </button>
         </form>
       </section>
+      {printedId === todo.id ? <p role="status" className="mt-4 text-sm">Card sent to printer.</p> : null}
       {error ? (
         <p className="error mt-4" role="alert">
           {error}
@@ -178,7 +182,7 @@ export function TodoEditor({
               void send(`/api/todos/${todo.id}/print`, "POST");
             }}
           >
-            Print card
+            Print card with large QR
           </button>
         ) : null}
         {canEdit ? (
