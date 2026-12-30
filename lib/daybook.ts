@@ -10,6 +10,11 @@ CREATE TABLE IF NOT EXISTS daybook_access (
   id INTEGER PRIMARY KEY CHECK (id=1), digest TEXT, epoch TEXT NOT NULL
 );
 INSERT OR IGNORE INTO daybook_access(id,epoch) VALUES(1,lower(hex(randomblob(16))));
+CREATE TABLE IF NOT EXISTS daybook_agenda (
+  id INTEGER PRIMARY KEY CHECK (id=1), synced INTEGER NOT NULL, body TEXT NOT NULL
+);
+CREATE TRIGGER IF NOT EXISTS daybook_clear_agenda AFTER UPDATE OF digest ON daybook_access
+BEGIN DELETE FROM daybook_agenda; END;
 CREATE TABLE IF NOT EXISTS daybook_links (
   external_id TEXT PRIMARY KEY, todo_id INTEGER UNIQUE NOT NULL, payload_hash TEXT NOT NULL,
   revision INTEGER NOT NULL DEFAULT 1, disposition TEXT

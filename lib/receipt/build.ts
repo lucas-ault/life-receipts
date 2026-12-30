@@ -1,5 +1,7 @@
 import "server-only";
 
+import { getDb } from "@/lib/db";
+import { agendaFor } from "@/lib/agenda";
 import { listEvents } from "@/lib/calendar";
 import { fetchHeadlines } from "@/lib/news";
 import { noteAuthor } from "@/lib/note-author";
@@ -58,6 +60,8 @@ async function loadEvents(
   timeZone: string,
   now: Date,
 ): Promise<{ events: ReceiptEvent[] | null; error?: string }> {
+  const agenda = agendaFor(getDb().$client, now, timeZone);
+  if (agenda !== null) return { events: agenda };
   if (!refreshToken) return { events: null };
   if (!calendarId) return { events: null, error: "No calendar selected." };
   try {

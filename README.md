@@ -203,3 +203,7 @@ Sign in as the owner over HTTPS and open **Printer → Daybook → Create pairin
 The key allows submitting proposals and polling status for this one integration. It cannot approve, print, modify existing tasks, read notes or list the household board. A proposed card stays Pending until the owner approves it. Declining or deleting a card leaves a tombstone so a retry cannot print another copy. The editor and QR link use the normal household login.
 
 The first upgrade from an existing installation creates a consistent local snapshot at data/before-daybook.sqlite before adding tables. Keep a separate off-host backup. After restoring an older database, revoke the pairing, rotate the daybook_access epoch offline and reconcile the paired Daybook before accepting new proposals.
+
+### Daybook calendar
+
+A paired Daybook instance with calendar sharing enabled can PUT a three-day timed agenda to `/api/integrations/assistant/calendar` with the same authorization and epoch check as task proposals. It replaces the Google selection for dates fully covered by a fresh snapshot. An empty day clears canceled meetings. The single cached snapshot expires from use after 12 hours, and key rotation or revocation deletes it. These entries appear in the dated agenda, never as permanent cards.

@@ -47,3 +47,24 @@ test("submission is idempotent, pending and isolated from all other tasks",()=>{
   db.exec("DELETE FROM todos");
   expect(propose(db,other,task)).toMatchObject({code:410,body:{status:"declined"}});
 });
+
+import { agendaFor, saveAgenda } from "./agenda";
+
+test("agenda replaces cancellations, deduplicates, expires and clears on revoke",()=>{
+  const db=fixture();
+  rotate(db,true);
+  const now=Date.parse("2026-12-30T01:00Z"), zone="America/Los_Angeles", hour=3600000;
+  const call={title:"Call",start:now+15*hour,end:now+16*hour};
+  const data={from:now-17*hour,until:now+55*hour,synced:now,meetings:[call,call,{...call,title:"Busy"}]};
+  const tomorrow=new Date(call.start);
+  saveAgenda(db,data,now);
+  expect(agendaFor(db,new Date(now),zone,now)).toEqual([]);
+  expect(agendaFor(db,tomorrow,zone,now)).toMatchObject([{title:"Call",when:expect.stringContaining("8:00")}]);
+  expect(agendaFor(db,tomorrow,zone,now+13*hour)).toBeNull();
+  expect(()=>saveAgenda(db,{...data,meetings:[{...call,end:0}]},now)).toThrow();
+  saveAgenda(db,{...data,meetings:[]},now);
+  expect(agendaFor(db,tomorrow,zone,now)).toEqual([]);
+  saveAgenda(db,data,now);
+  rotate(db,false);
+  expect(agendaFor(db,tomorrow,zone,now)).toBeNull();
+});
