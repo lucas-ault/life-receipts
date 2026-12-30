@@ -27,6 +27,25 @@ export function recordTag(db:Database.Database,id:number,printed:number) {
   db.prepare("INSERT OR REPLACE INTO board_prints(todo_id,printed) VALUES(?,?)").run(id,printed);
 }
 
+// Count only Pacific watching time. Stepping through real minutes handles
+// the spring and autumn clock changes without assuming a fixed UTC offset.
+const pacificHour = new Intl.DateTimeFormat("en-US", {
+  timeZone: "America/Los_Angeles", hour: "2-digit", hourCycle: "h23"
+});
+export function boardUndoUntil(now:number) {
+  let left=10*60_000;
+  while (left>0) {
+    const hour=Number(pacificHour.format(now));
+    const step=60_000-(now%60_000);
+    if (hour>=8 && hour<22) {
+      if (left<=step) return now+left;
+      left-=step;
+    }
+    now+=step;
+  }
+  return now;
+}
+
 // The linked card editor remains authoritative. Require both print and revision
 // to match the snapshot taken before the observation was made.
 export function transition(db:Database.Database, raw:unknown, now=Date.now()) {
@@ -47,6 +66,6 @@ export function transition(db:Database.Database, raw:unknown, now=Date.now()) {
       throw new HttpError("Board transition unavailable.",409);
     db.prepare("UPDATE todos SET status=?,updated_at=? WHERE id=?").run(status,now,row.id);
     if(status==="done") db.prepare("UPDATE board_prints SET auto_revision=?,undo_until=? WHERE todo_id=?")
-      .run(row.revision+1,now+1800000,row.id);
+      .run(row.revision+1,boardUndoUntil(now),row.id);
   }).immediate();
 }

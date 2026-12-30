@@ -69,7 +69,7 @@ test("agenda replaces cancellations, deduplicates, expires and clears on revoke"
   expect(agendaFor(db,tomorrow,zone,now)).toBeNull();
 });
 
-import {boardRows,transition,recordTag} from "./board";
+import {boardRows,transition,recordTag,boardUndoUntil} from "./board";
 test("board changes require an approved printed link and current revision",()=>{
   const db=fixture(),externalId=randomUUID();
   propose(db,externalId,task);
@@ -83,7 +83,7 @@ test("board changes require an approved printed link and current revision",()=>{
   transition(db,stale);
   expect(()=>transition(db,stale)).toThrow();
   transition(db,move("done"),1000);
-  expect(()=>transition(db,move("new"),1801001)).toThrow();
+  expect(()=>transition(db,move("new"),601000)).toThrow();
   transition(db,move("new"),2000);
   db.exec("UPDATE todos SET status='done'");
   expect(()=>transition(db,move("new"),3000)).toThrow();
@@ -93,4 +93,13 @@ test("board changes require an approved printed link and current revision",()=>{
   expect(()=>transition(db,{...move("in_progress"),externalId:randomUUID()})).toThrow();
   rotate(db,false);
   expect(boardRows(db)[0].tagged).toBe(0);
+});
+
+test("undo counts ten watched minutes across Pacific nights and DST",()=>{
+  for (const [start,end] of [
+    ["2026-12-29T10:00:00-08:00","2026-12-29T10:10:00-08:00"],
+    ["2026-12-29T21:57:30-08:00","2026-12-30T08:07:30-08:00"],
+    ["2026-03-07T21:55:00-08:00","2026-03-08T08:05:00-07:00"],
+    ["2026-10-31T21:55:00-07:00","2026-11-01T08:05:00-08:00"]
+  ]) expect(boardUndoUntil(Date.parse(start))).toBe(Date.parse(end));
 });

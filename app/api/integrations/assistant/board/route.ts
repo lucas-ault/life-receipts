@@ -4,7 +4,7 @@ import { HttpError } from "@/lib/http";
 
 export function GET(request: Request) {
   if (process.env.DAYBOOK_BOARD!=="1") return new Response(null,{status:404});
-  return handle(request,(db,epoch)=>Response.json({epoch,cards:boardRows(db)}));
+  return handle(request,(db,epoch)=>Response.json({epoch,cards:boardRows(db),undoWatchMinutes:10}));
 }
 
 export async function POST(request: Request) {
