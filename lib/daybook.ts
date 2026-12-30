@@ -1,6 +1,7 @@
 import type Database from "better-sqlite3";
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { asRecord, HttpError } from "./http";
+import { boardSchema } from "./board";
 import { parseTodo } from "./validate";
 
 // The link survives deletion. The triggers journal all existing editor/QR paths
@@ -45,7 +46,8 @@ BEGIN
     THEN 'declined' ELSE 'deleted' END WHERE todo_id=OLD.id;
   INSERT INTO daybook_events(external_id,todo_id,revision,event,status,due_date)
   SELECT external_id,todo_id,revision,disposition,disposition,OLD.due_date FROM daybook_links WHERE todo_id=OLD.id;
-END;`;
+END;
+${boardSchema}`;
 
 const digest = (value: string) => createHash("sha256").update(value).digest("hex");
 

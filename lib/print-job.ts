@@ -6,7 +6,7 @@ import { HttpError } from "./http";
 import { householdOrigin } from "./origin";
 import { sendRaw } from "./printer";
 import { buildReceipt, testDocument } from "./receipt/build";
-import { paperDots, renderReceipt, renderTicket } from "./receipt/raster";
+import { paperDots, renderReceipt, renderTicket, renderTag } from "./receipt/raster";
 import {
   finishJob,
   getSettings,
@@ -16,6 +16,7 @@ import {
   listUnprintedTodoCards,
   markNotesPrinted,
   markTodoCardPrinted,
+  paperIds,
 } from "./store";
 import { todoBoardTicket } from "./tickets";
 import { addLocalDays, dateKey, formatLongDate } from "./time";
@@ -55,7 +56,6 @@ export async function printTodoCard(id: number) {
       throw new HttpError("That to-do is not on the board.");
     }
     await sendTodoCard(settings, todo);
-    markTodoCardPrinted(todo.id);
   });
 }
 
@@ -65,15 +65,17 @@ async function printUnprintedTodoCards(settings: Settings) {
     if (!current || current.cardPrintedAt != null) continue;
     if (current.status !== "new" && current.status !== "in_progress") continue;
     await sendTodoCard(settings, current);
-    markTodoCardPrinted(current.id);
+
   }
 }
 
 async function sendTodoCard(settings: Settings, todo: Todo) {
   const author = todo.createdBy ? (getUser(todo.createdBy)?.name ?? null) : null;
   const ticket = todoBoardTicket({ ...todo, author }, householdOrigin());
-  const rendered = renderTicket(ticket, paperDots(settings.paperWidth));
+  const tagged=process.env.DAYBOOK_BOARD==="1" && settings.paperWidth==="80" && todo.id>0 && todo.id<=586 && paperIds().has(todo.id);
+  const rendered = tagged ? renderTag(ticket,todo.id) : renderTicket(ticket, paperDots(settings.paperWidth));
   await sendRaw(settings.printerHost, settings.printerPort, rgbaToEscPos(rendered.rgba, rendered.width, rendered.height));
+  markTodoCardPrinted(todo.id,Date.now(),tagged);
 }
 
 export async function printTomorrowSlip() {

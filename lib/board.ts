@@ -1,0 +1,52 @@
+import type Database from "better-sqlite3";
+import { asRecord, HttpError } from "./http";
+
+export const boardSchema = `
+CREATE TABLE IF NOT EXISTS board_prints (
+  todo_id INTEGER PRIMARY KEY, printed INTEGER NOT NULL, auto_revision INTEGER, undo_until INTEGER
+);
+CREATE TRIGGER IF NOT EXISTS board_deleted AFTER DELETE ON todos
+BEGIN DELETE FROM board_prints WHERE todo_id=OLD.id; END;
+CREATE TRIGGER IF NOT EXISTS board_disconnect AFTER UPDATE OF digest ON daybook_access
+BEGIN DELETE FROM board_prints; END;`;
+
+const query = `SELECT t.id, l.revision, t.status, t.card_printed_at AS printed,
+  b.printed IS NOT NULL AS tagged,
+  CASE WHEN b.auto_revision=l.revision THEN b.undo_until ELSE NULL END AS undoUntil
+  FROM daybook_links l JOIN todos t ON t.id=l.todo_id
+  LEFT JOIN board_prints b ON b.todo_id=t.id AND b.printed=t.card_printed_at
+  WHERE l.disposition IS NULL AND t.status!='pending' AND t.card_printed_at IS NOT NULL
+  AND t.id BETWEEN 1 AND 586`;
+
+type Row={id:number; revision:number; status:string; printed:number; tagged:number; undoUntil:number|null};
+export function boardRows(db:Database.Database) {
+  return db.prepare(query).all() as Row[];
+}
+
+export function recordTag(db:Database.Database,id:number,printed:number) {
+  db.prepare("INSERT OR REPLACE INTO board_prints(todo_id,printed) VALUES(?,?)").run(id,printed);
+}
+
+// The linked card editor remains authoritative. Require both print and revision
+// to match the snapshot taken before the observation was made.
+export function transition(db:Database.Database, raw:unknown, now=Date.now()) {
+  const {id,revision,printed,status,externalId}=asRecord(raw);
+  if (!Number.isSafeInteger(id) || !Number.isSafeInteger(revision) || !Number.isSafeInteger(printed) ||
+      typeof externalId!=="string" || typeof status!=="string" || !["new","in_progress","done","enroll"].includes(status))
+    throw new HttpError("Invalid board change.");
+  return db.transaction(()=>{
+    const row=db.prepare(query+" AND t.id=? AND l.external_id=?").get(id,externalId) as Row|undefined;
+    if (!row || row.revision!==revision || row.printed!==printed) throw new HttpError("Refresh board.",409);
+    if (status==="enroll" && !row.tagged && row.status!=="done") {
+      recordTag(db,row.id,row.printed);
+      return;
+    }
+    if (!row.tagged || status==="enroll" || status===row.status ||
+        (status==="done" && row.status!=="in_progress") ||
+        (row.status==="done" && (!row.undoUntil || row.undoUntil<=now)))
+      throw new HttpError("Board transition unavailable.",409);
+    db.prepare("UPDATE todos SET status=?,updated_at=? WHERE id=?").run(status,now,row.id);
+    if(status==="done") db.prepare("UPDATE board_prints SET auto_revision=?,undo_until=? WHERE todo_id=?")
+      .run(row.revision+1,now+1800000,row.id);
+  }).immediate();
+}

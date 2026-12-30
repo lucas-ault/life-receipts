@@ -207,3 +207,9 @@ The first upgrade from an existing installation creates a consistent local snaps
 ### Daybook calendar
 
 A paired Daybook instance with calendar sharing enabled can PUT a three-day timed agenda to `/api/integrations/assistant/calendar` with the same authorization and epoch check as task proposals. It replaces the Google selection for dates fully covered by a fresh snapshot. An empty day clears canceled meetings. The single cached snapshot expires from use after 12 hours, and key rotation or revocation deletes it. These entries appear in the dated agenda, never as permanent cards.
+
+### Optional corkboard
+
+Set DAYBOOK_BOARD=1 only for a household using a trusted paired Daybook scanner. This enables GET and revision-checked POST on /api/integrations/assistant/board for printed, approved, linked tasks. The paired client can enroll an existing print, move it between New and In progress, complete from In progress and reverse its own completion for 30 minutes. Revoke the pairing key to clear enrollments and undo records. Manual edits invalidate stale observations.
+
+On 80 mm rolls, linked tasks numbered 1–586 use compact AprilTag 36h11 cards. Long titles may be shortened and the description stays in the editor. Other cards retain QR printing. The marker table was generated from OpenCV's DICT_APRILTAG_36h11. Do not reuse IDs for other tasks.

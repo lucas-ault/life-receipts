@@ -182,7 +182,7 @@ export function TodoEditor({
               void send(`/api/todos/${todo.id}/print`, "POST");
             }}
           >
-            Print card with large QR
+            Print card
           </button>
         ) : null}
         {canEdit ? (

@@ -28,3 +28,20 @@ it.each([[576,12],[384,9]])("prints a centered, intact card QR on %i dots", (wid
   expect(mismatches).toBe(0);
   expect(renderTicket({...ticket,title:"W".repeat(140)},width).height).toBeGreaterThan(card.height);
 });
+
+import {renderTag} from "./raster";
+import {tags} from "./tags";
+it("prints one compact tag with a blank margin",()=>{
+  const card=renderTag({title:"Test W".repeat(21),kicker:"To-do",description:"",from:"",due:"Due Jan 2",url:""},15);
+  expect(card.height).toBe(278);
+  expect(new Set(tags).size).toBe(587);
+  const bytes=packMono(card.rgba,576,278);
+  for(let y=0;y<8;y++) {
+    let row=0;
+    for(let x=0;x<8;x++) {
+      const col=329+x*27+13;
+      row=row*2+Number(Boolean(bytes[(31+y*27+13)*72+(col>>3)] & (128>>(col%8))));
+    }
+    expect(row).toBe(parseInt(tags[15].slice(y*2,y*2+2),16));
+  }
+});

@@ -449,3 +449,44 @@ function measureTracked(ctx: Ctx, text: string, tracking: number) {
   for (const char of text) width += ctx.measureText(char).width + tracking;
   return width - tracking;
 }
+
+import {tags} from "./tags";
+
+// Compact 80mm card. Keep the title readable, with a blank cell around the marker.
+export function renderTag(ticket:BoardTicket,id:number) {
+  ensureFonts();
+  if (!tags[id]) throw new Error("No tag assigned");
+  const width=576, height=278;
+  const canvas=createCanvas(width,height), ctx=canvas.getContext("2d");
+  ctx.fillStyle="#fff";
+  ctx.fillRect(0,0,width,height);
+  ctx.fillStyle="#000";
+  ctx.textBaseline="top";
+  const title=ticket.title.toUpperCase();
+  let size=44;
+  const font=()=>`650 ${size}px Newsreader`;
+  let lines=wrap(ctx,title,font(),280);
+  while(size>27 && lines.length*size*1.12>177) {
+    size--;
+    lines=wrap(ctx,title,font(),280);
+  }
+  const count=Math.floor(177/(size*1.12));
+  if(lines.length>count) {
+    lines=lines.slice(0,count);
+    let last=lines[count-1];
+    while(last && ctx.measureText(last+"…").width>280) last=last.slice(0,-1);
+    lines[count-1]=last+"…";
+  }
+  ctx.font=font();
+  lines.forEach((line,i)=>ctx.fillText(line,16,18+Math.round(i*size*1.12)));
+  ctx.fillRect(16,202,278,2);
+  ctx.font='22px "Plex Mono Medium"';
+  ctx.fillText(ticket.due,16,221);
+  ctx.textAlign="right";
+  ctx.fillText("#"+id,294,221);
+  for(let y=0;y<8;y++) {
+    const row=parseInt(tags[id].slice(y*2,y*2+2),16);
+    for(let x=0;x<8;x++) if(row & (128>>x)) ctx.fillRect(329+27*x,31+27*y,27,27);
+  }
+  return {png:canvas.toBuffer("image/png"),rgba:ctx.getImageData(0,0,width,height).data,width,height};
+}

@@ -68,3 +68,29 @@ test("agenda replaces cancellations, deduplicates, expires and clears on revoke"
   rotate(db,false);
   expect(agendaFor(db,tomorrow,zone,now)).toBeNull();
 });
+
+import {boardRows,transition,recordTag} from "./board";
+test("board changes require an approved printed link and current revision",()=>{
+  const db=fixture(),externalId=randomUUID();
+  propose(db,externalId,task);
+  expect(boardRows(db)).toEqual([]);
+  db.exec("UPDATE todos SET status='new', card_printed_at=200");
+  const move=(status:string)=>({...boardRows(db)[0],externalId,status});
+  expect(()=>transition(db,move("done"))).toThrow();
+  transition(db,move("enroll"));
+  expect(()=>transition(db,move("done"))).toThrow();
+  const stale=move("in_progress");
+  transition(db,stale);
+  expect(()=>transition(db,stale)).toThrow();
+  transition(db,move("done"),1000);
+  expect(()=>transition(db,move("new"),1801001)).toThrow();
+  transition(db,move("new"),2000);
+  db.exec("UPDATE todos SET status='done'");
+  expect(()=>transition(db,move("new"),3000)).toThrow();
+  db.exec("UPDATE todos SET status='new', card_printed_at=300");
+  expect(boardRows(db)[0].tagged).toBe(0);
+  recordTag(db,1,300);
+  expect(()=>transition(db,{...move("in_progress"),externalId:randomUUID()})).toThrow();
+  rotate(db,false);
+  expect(boardRows(db)[0].tagged).toBe(0);
+});

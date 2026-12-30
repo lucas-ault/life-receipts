@@ -169,8 +169,13 @@ export function listUnprintedTodoCards(): Todo[] {
     .all();
 }
 
-export function markTodoCardPrinted(id: number, printedAt = Date.now()) {
-  getDb().update(todos).set({ cardPrintedAt: printedAt, updatedAt: printedAt }).where(eq(todos.id, id)).run();
+import {recordTag} from "./board";
+export function markTodoCardPrinted(id: number, printedAt = Date.now(), tagged=false) {
+  const db=getDb().$client;
+  db.transaction(()=>{
+    db.prepare("UPDATE todos SET card_printed_at=?,updated_at=? WHERE id=?").run(printedAt,printedAt,id);
+    if(tagged) recordTag(db,id,printedAt);
+  }).immediate();
 }
 
 export function insertTodo(todo: {
