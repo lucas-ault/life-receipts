@@ -11,6 +11,9 @@ CREATE TABLE IF NOT EXISTS daybook_access (
   id INTEGER PRIMARY KEY CHECK (id=1), digest TEXT, epoch TEXT NOT NULL
 );
 INSERT OR IGNORE INTO daybook_access(id,epoch) VALUES(1,lower(hex(randomblob(16))));
+CREATE TABLE IF NOT EXISTS daybook_briefing (id INTEGER PRIMARY KEY,day TEXT NOT NULL);
+CREATE TRIGGER IF NOT EXISTS clear_briefing AFTER UPDATE OF digest ON daybook_access
+BEGIN DELETE FROM daybook_briefing; END;
 CREATE TABLE IF NOT EXISTS daybook_agenda (
   id INTEGER PRIMARY KEY CHECK (id=1), synced INTEGER NOT NULL, body TEXT NOT NULL
 );

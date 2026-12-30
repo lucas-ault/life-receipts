@@ -1,5 +1,6 @@
 import "server-only";
 
+import { getDb } from "./db";
 import { printRoundup } from "./print-job";
 import { shouldRunScheduledPrint } from "./schedule-decision";
 import { failStaleJobs, getSettings, hasFreshRunning, scheduledSuccess } from "./store";
@@ -29,6 +30,9 @@ async function tick() {
       hasPrinter: settings.printerHost.trim().length > 0,
       nowMinutes: minutesSinceMidnight(now, settings.timezone),
       printMinutes,
+      waitForBriefing:process.env.DAYBOOK_BRIEFING==="1" &&
+        !getDb().$client.prepare("SELECT 1 FROM daybook_briefing WHERE id=1 AND day=?")
+          .get(dateKey(now, settings.timezone)),
       alreadySucceeded: Boolean(scheduledSuccess(dateKey(now, settings.timezone))),
       jobInProgress: hasFreshRunning(),
     });
