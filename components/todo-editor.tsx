@@ -98,7 +98,7 @@ export function TodoEditor({
           <span>Short description</span>
           <textarea name="description" defaultValue={todo.description} maxLength={200} disabled={!canEdit || pending} />
         </label>
-        <p className="text-sm text-muted">The card prints the title, this description, and the due date.</p>
+        <p className="text-sm text-muted">QR tickets include this description. Compact AprilTag tickets show the title, due date, and task number.</p>
         <label className="field">
           <span>Due</span>
           <input name="dueDate" type="date" defaultValue={todo.dueDate} required disabled={!canEdit || pending} />

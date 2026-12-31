@@ -80,7 +80,7 @@ export function renderReceipt(document: ReceiptDocument, width: number) {
   const serif = (size: number, weight = 460) => `${weight} ${size}px Newsreader`;
   const italic = (size: number) => `italic ${size}px "Newsreader Italic"`;
   const mono = (size: number, medium = false) => `${size}px ${medium ? "Plex Mono Medium" : "Plex Mono"}`;
-  const ops: Op[] = [];
+  const ops: Exclude<Op, { kind: "qr" }>[] = [];
   let y = pad + 4;
 
   const addText = (text: string, x: number, font: string, align: Align, tracking = 0) => {
@@ -262,26 +262,6 @@ export function renderReceipt(document: ReceiptDocument, width: number) {
     center("Weather data by Open-Meteo", mono(wide ? 12 : 11), wide ? 12 : 11);
   }
 
-  if (document.todos.length > 0 && document.todoUrl) {
-    const matrix = qrMatrix(document.todoUrl);
-    const quiet = 4;
-    const target = Math.round(inner * (wide ? 0.46 : 0.62));
-    const moduleSize = Math.max(4, Math.min(6, Math.floor(target / (matrix.size + quiet * 2))));
-    const pixels = (matrix.size + quiet * 2) * moduleSize;
-    y += wide ? 18 : 14;
-    const origin = Math.round((width - pixels) / 2);
-    ops.push({
-      kind: "qr",
-      x: origin + quiet * moduleSize,
-      y: y + quiet * moduleSize,
-      module: moduleSize,
-      size: matrix.size,
-      cells: matrix.cells,
-    });
-    y += pixels + 8;
-    center("Scan to update to-dos", mono(wide ? 12 : 11), wide ? 12 : 11);
-  }
-
   const height = Math.ceil(y + pad);
   const canvas = createCanvas(width, height);
   const ctx = canvas.getContext("2d");
@@ -309,15 +289,6 @@ export function renderReceipt(document: ReceiptDocument, width: number) {
       ctx.fillRect(op.x, op.y, 2, size);
       ctx.fillRect(op.x + size - 2, op.y, 2, size);
       if (op.mark === "progress") ctx.fillRect(op.x + 3, op.y + 3, Math.floor((size - 6) / 2), size - 6);
-      continue;
-    }
-    if (op.kind === "qr") {
-      for (let row = 0; row < op.size; row += 1) {
-        for (let column = 0; column < op.size; column += 1) {
-          if (!op.cells[row * op.size + column]) continue;
-          ctx.fillRect(op.x + column * op.module, op.y + row * op.module, op.module, op.module);
-        }
-      }
       continue;
     }
     ctx.font = op.font;
@@ -452,16 +423,18 @@ function measureTracked(ctx: Ctx, text: string, tracking: number) {
 
 import {tags} from "./tags";
 
-// Compact 80mm card. Keep the title readable, with a blank cell around the marker.
-export function renderTag(ticket:BoardTicket,id:number) {
+// Keep the full marker and quiet zone on narrow paper by stacking the text below it.
+export function renderTag(ticket:BoardTicket,id:number,width=576) {
   ensureFonts();
-  if (!tags[id]) throw new Error("No tag assigned");
-  const width=576, height=278;
+  if (id < 1 || !tags[id]) throw new Error("AprilTag tickets require a task number from 1 to 586.");
+  const narrow = width === 384;
+  const height = narrow ? 540 : 278;
   const canvas=createCanvas(width,height), ctx=canvas.getContext("2d");
   ctx.fillStyle="#fff";
   ctx.fillRect(0,0,width,height);
   ctx.fillStyle="#000";
   ctx.textBaseline="top";
+  if (narrow) ctx.translate(37,262);
   const title=ticket.title.toUpperCase();
   let size=44;
   const font=()=>`650 ${size}px Newsreader`;
@@ -484,9 +457,11 @@ export function renderTag(ticket:BoardTicket,id:number) {
   ctx.fillText(ticket.due,16,221);
   ctx.textAlign="right";
   ctx.fillText("#"+id,294,221);
+  if (narrow) ctx.translate(-37,-262);
+  const left = narrow ? 84 : 329;
   for(let y=0;y<8;y++) {
     const row=parseInt(tags[id].slice(y*2,y*2+2),16);
-    for(let x=0;x<8;x++) if(row & (128>>x)) ctx.fillRect(329+27*x,31+27*y,27,27);
+    for(let x=0;x<8;x++) if(row & (128>>x)) ctx.fillRect(left+27*x,31+27*y,27,27);
   }
   return {png:canvas.toBuffer("image/png"),rgba:ctx.getImageData(0,0,width,height).data,width,height};
 }

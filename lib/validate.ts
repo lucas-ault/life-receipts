@@ -127,6 +127,10 @@ export function parsePrinter(input: Record<string, unknown>) {
   if (!Number.isInteger(printerPort) || printerPort < 1 || printerPort > 65535) {
     throw new HttpError("The printer port needs to be between 1 and 65535.");
   }
+  const ticketFormat = input.ticketFormat;
+  if (ticketFormat !== undefined && ticketFormat !== "qr" && ticketFormat !== "apriltag") {
+    throw new HttpError("Choose QR code or AprilTag for task tickets.");
+  }
   if (!paperWidth) throw new HttpError("Choose 58 mm or 80 mm paper.");
   if (parsePrintMinutes(printTime) == null) throw new HttpError("Set the print time as HH:MM.");
   if (!isTimeZone(timezone)) throw new HttpError("Choose a timezone.");
@@ -139,6 +143,7 @@ export function parsePrinter(input: Record<string, unknown>) {
     printerHost,
     printerPort,
     paperWidth,
+    ...(ticketFormat === undefined ? {} : { ticketFormat }),
     printTime,
     timezone,
     units,

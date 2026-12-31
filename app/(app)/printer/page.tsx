@@ -29,6 +29,7 @@ export default async function PrinterPage() {
         values={{
           printerHost: settings.printerHost,
           printerPort: settings.printerPort,
+          ticketFormat: settings.ticketFormat,
           paperWidth: settings.paperWidth,
           printTime: settings.printTime,
           printEnabled: settings.printEnabled,

@@ -6,6 +6,7 @@ import { useState } from "react";
 type PrinterValues = {
   printerHost: string;
   printerPort: number;
+  ticketFormat: string;
   paperWidth: string;
   printTime: string;
   printEnabled: boolean;
@@ -27,6 +28,7 @@ export function PrinterForm({ values, timeZones }: { values: PrinterValues; time
     const body = {
       printerHost: data.get("printerHost"),
       printerPort: Number(data.get("printerPort")),
+      ticketFormat: data.get("ticketFormat"),
       paperWidth: data.get("paperWidth"),
       printTime: data.get("printTime"),
       printEnabled: data.get("printEnabled") === "on",
@@ -89,6 +91,23 @@ export function PrinterForm({ values, timeZones }: { values: PrinterValues; time
             58 mm
           </label>
         </div>
+      </fieldset>
+      <fieldset className="col-span-full">
+        <legend className="field-label">Task ticket format</legend>
+        <div className="mt-2 flex flex-wrap gap-6">
+          <label className="check">
+            <input type="radio" name="ticketFormat" value="apriltag" defaultChecked={values.ticketFormat === "apriltag"} />
+            AprilTag
+          </label>
+          <label className="check">
+            <input type="radio" name="ticketFormat" value="qr" defaultChecked={values.ticketFormat === "qr"} />
+            QR code
+          </label>
+        </div>
+        <p className="mt-2 text-sm text-muted">
+          Applies to all new cards and reprints. AprilTag prints a compact camera marker for tasks #1–586.
+          QR code includes the description and opens the task on your phone. Daily summaries have no code.
+        </p>
       </fieldset>
       <label className="field">
         <span>Morning print</span>

@@ -18,6 +18,7 @@ CREATE TABLE IF NOT EXISTS settings (
   print_enabled INTEGER NOT NULL DEFAULT 0,
   printer_host TEXT NOT NULL DEFAULT '',
   printer_port INTEGER NOT NULL DEFAULT 9100,
+  ticket_format TEXT NOT NULL DEFAULT 'qr',
   paper_width TEXT NOT NULL DEFAULT '80',
   google_refresh_token TEXT,
   selected_calendar_id TEXT,
@@ -119,6 +120,7 @@ export function getDb() {
           printEnabled: false,
           printerHost: "",
           printerPort: 9100,
+          ticketFormat: process.env.DAYBOOK_BOARD === "1" ? "apriltag" : "qr",
           paperWidth: "80",
           publicToken: randomBytes(24).toString("hex"),
           headlineLimit: 3,
@@ -150,6 +152,12 @@ function ensureTodoColumns(sqlite: Database.Database) {
 
 function ensureSettingsColumns(sqlite: Database.Database) {
   const columns = sqlite.prepare("PRAGMA table_info(settings)").all() as Array<{ name: string }>;
+  if (!columns.some((column) => column.name === "ticket_format")) {
+    sqlite.transaction(() => {
+      sqlite.exec("ALTER TABLE settings ADD COLUMN ticket_format TEXT NOT NULL DEFAULT 'qr'");
+      if (process.env.DAYBOOK_BOARD === "1") sqlite.exec("UPDATE settings SET ticket_format = 'apriltag'");
+    })();
+  }
   if (!columns.some((column) => column.name === "member_todos_auto_print")) {
     sqlite.exec("ALTER TABLE settings ADD COLUMN member_todos_auto_print INTEGER NOT NULL DEFAULT 1");
   }

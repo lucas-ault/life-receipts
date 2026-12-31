@@ -41,6 +41,5 @@ export type ReceiptDocument = {
   eventsError?: string;
   notes: ReceiptNote[];
   todos: ReceiptTodo[];
-  todoUrl: string;
   showWeatherCredit: boolean;
 };

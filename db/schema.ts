@@ -9,6 +9,7 @@ export const settings = sqliteTable("settings", {
   printEnabled: integer("print_enabled", { mode: "boolean" }).notNull().default(false),
   printerHost: text("printer_host").notNull().default(""),
   printerPort: integer("printer_port").notNull().default(9100),
+  ticketFormat: text("ticket_format").notNull().default("qr"),
   paperWidth: text("paper_width").notNull().default("80"),
   googleRefreshToken: text("google_refresh_token"),
   selectedCalendarId: text("selected_calendar_id"),

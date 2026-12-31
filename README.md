@@ -8,8 +8,8 @@ The app runs on a computer that can reach the printer. A cloud host cannot open 
 flowchart LR
   app[LifeReceipts] --> slip[ReceiptImage]
   slip --> printer[LanPrinter]
-  slip --> phone[PhoneQr]
-  phone --> app
+  app --> cards[Task tickets]
+  cards --> printer
 ```
 
 ## What you need
@@ -133,13 +133,13 @@ The board has Pending, New, In progress, and Done. Open items stay on the slip p
 
 ![To-dos on a phone](docs/images/phone-board.png)
 
-Open a card for the title, the short description that prints, the due date, and a longer notes thread. The same editor is at `/todos/[id]`, which is where a code on the paper opens.
+Open a card for the title, the short description, the due date, and a longer notes thread. The same editor is at `/todos/[id]`, which is where a QR code opens.
 
 ![To-do card](docs/images/todo-card.png)
 
 ![To-do card on a phone](docs/images/phone-card.png)
 
-A card printed when you add it includes the short description:
+A QR ticket includes the short description.
 
 ![Card with a description](docs/images/card-10.png)
 
@@ -147,7 +147,7 @@ A card with only a title and a due date:
 
 ![Card with a title and due date](docs/images/card-7-title.png)
 
-The code sits on the right. “Scan to update” is under the code, and it opens that card. Leave “Print a card now” off and the card prints after the next successful morning slip, once the to-do is approved.
+Scan the QR code to open that card. Leave “Print a card now” off and the card prints after the next successful morning slip, once the to-do is approved.
 
 The morning slip lists open to-dos and prints a code at the bottom only when that list is not empty. After those items are done, the list and the code are left off:
 
@@ -212,4 +212,4 @@ A paired Daybook instance with calendar sharing enabled can PUT a three-day time
 
 Set DAYBOOK_BOARD=1 only for a household using a trusted paired Daybook scanner. This enables GET and revision-checked POST on /api/integrations/assistant/board for printed, approved, linked tasks. The paired client can enroll an existing print, move it between New and In progress, complete from In progress and reverse its own completion for 30 minutes. Revoke the pairing key to clear enrollments and undo records. Manual edits invalidate stale observations.
 
-On 80 mm rolls, linked tasks numbered 1–586 use compact AprilTag 36h11 cards. Long titles may be shortened and the description stays in the editor. Other cards retain QR printing. The marker table was generated from OpenCV's DICT_APRILTAG_36h11. Do not reuse IDs for other tasks.
+In Printer → Task ticket format, choose QR code or AprilTag for all task cards and reprints. Daily summaries omit both codes. Board-enabled installations initially select AprilTag, and others start with QR. Changing the format does not reprint existing tickets or change which tasks Daybook can access. Compact AprilTag 36h11 cards support task numbers 1–586. Long titles may be shortened and the description stays in the editor. The marker table was generated from OpenCV's DICT_APRILTAG_36h11. Do not reuse IDs for other tasks.

@@ -5,7 +5,6 @@ import { agendaFor } from "@/lib/agenda";
 import { listEvents } from "@/lib/calendar";
 import { fetchHeadlines } from "@/lib/news";
 import { noteAuthor } from "@/lib/note-author";
-import { householdTodoUrl } from "@/lib/origin";
 import { getSettings, listOpenTodos, listPendingNotes, listPlaces, listUsers } from "@/lib/store";
 import { dateKey, dayRange, daysBetweenKeys, formatLongDate, todoDueLabel } from "@/lib/time";
 import { fetchForecasts } from "@/lib/weather";
@@ -48,7 +47,6 @@ export async function buildReceipt(now = new Date()): Promise<{ document: Receip
         status: todo.status === "in_progress" ? ("in_progress" as const) : ("new" as const),
         author: todo.createdBy ? (names.get(todo.createdBy) ?? null) : null,
       })),
-      todoUrl: householdTodoUrl(),
       showWeatherCredit: placeList.some((place) => place.weatherEnabled),
     },
   };
@@ -87,7 +85,6 @@ export function testDocument(host: string, port: number, paperWidth: string, dat
       },
     ],
     todos: [],
-    todoUrl: "",
     showWeatherCredit: false,
   };
 }

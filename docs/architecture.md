@@ -43,7 +43,7 @@ Member to-dos print automatically by default, the way owner to-dos do. When "Use
 
 ![Tear-off card](images/card-6.png)
 
-The board and `/todos/[id]` use the same card editor. The code on a tear-off card opens `/todos/[id]`. On a phone that path comes back through sign-in and returns to the card.
+The board and `/todos/[id]` use the same card editor. The QR code on a QR ticket opens `/todos/[id]`. On a phone that path comes back through sign-in and returns to the card.
 
 ## Print pipeline
 
@@ -56,10 +56,10 @@ flowchart TD
   raster --> socket[EscPosSocket]
   socket --> notes[MarkNotesPrinted]
   notes --> cards[UnprintedApprovedCards]
-  cards --> ticket[TitleDescriptionDueAndQr]
+  cards --> ticket[QR or AprilTag]
 ```
 
-The ticket lays the title, short description, and due date on the left. The code sits on the right, with “Scan to update” under it. The morning slip still lists open to-dos as a title and a due label, and its own code appears only when that list is not empty.
+The global printer setting selects QR tickets with a description and editor link or compact AprilTag tickets with the task number. Both show the title and due date. The morning slip lists open to-dos with a title and due label and has no code.
 
 ![Slip with no open to-dos](images/slip-clear.png)
 

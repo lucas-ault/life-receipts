@@ -16,7 +16,6 @@ import {
   listUnprintedTodoCards,
   markNotesPrinted,
   markTodoCardPrinted,
-  paperIds,
 } from "./store";
 import { todoBoardTicket } from "./tickets";
 import { addLocalDays, dateKey, formatLongDate } from "./time";
@@ -73,8 +72,8 @@ async function printUnprintedTodoCards(settings: Settings) {
 async function sendTodoCard(settings: Settings, todo: Todo) {
   const author = todo.createdBy ? (getUser(todo.createdBy)?.name ?? null) : null;
   const ticket = todoBoardTicket({ ...todo, author }, householdOrigin());
-  const tagged=process.env.DAYBOOK_BOARD==="1" && settings.paperWidth==="80" && todo.id>0 && todo.id<=586 && paperIds().has(todo.id);
-  const rendered = tagged ? renderTag(ticket,todo.id) : renderTicket(ticket, paperDots(settings.paperWidth));
+  const tagged = settings.ticketFormat === "apriltag";
+  const rendered = tagged ? renderTag(ticket, todo.id, paperDots(settings.paperWidth)) : renderTicket(ticket, paperDots(settings.paperWidth));
   await sendRaw(settings.printerHost, settings.printerPort, rgbaToEscPos(rendered.rgba, rendered.width, rendered.height));
   markTodoCardPrinted(todo.id,Date.now(),tagged);
 }
