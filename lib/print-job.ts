@@ -4,6 +4,8 @@ import type { Settings, Todo } from "@/db/schema";
 import { rgbaToEscPos } from "./escpos";
 import { HttpError } from "./http";
 import { householdOrigin } from "./origin";
+import { reserveMarker } from "./board";
+import { getDb } from "./db";
 import { sendRaw } from "./printer";
 import { buildReceipt, testDocument } from "./receipt/build";
 import { paperDots, renderReceipt, renderTicket, renderTag } from "./receipt/raster";
@@ -73,7 +75,7 @@ async function sendTodoCard(settings: Settings, todo: Todo) {
   const author = todo.createdBy ? (getUser(todo.createdBy)?.name ?? null) : null;
   const ticket = todoBoardTicket({ ...todo, author }, householdOrigin());
   const tagged = settings.ticketFormat === "apriltag";
-  const rendered = tagged ? renderTag(ticket, todo.id, paperDots(settings.paperWidth)) : renderTicket(ticket, paperDots(settings.paperWidth));
+  const rendered = tagged ? renderTag(ticket, reserveMarker(getDb().$client,todo.id), paperDots(settings.paperWidth)) : renderTicket(ticket, paperDots(settings.paperWidth));
   await sendRaw(settings.printerHost, settings.printerPort, rgbaToEscPos(rendered.rgba, rendered.width, rendered.height));
   markTodoCardPrinted(todo.id,Date.now(),tagged);
 }

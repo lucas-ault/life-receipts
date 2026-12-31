@@ -105,7 +105,7 @@ export function PrinterForm({ values, timeZones }: { values: PrinterValues; time
           </label>
         </div>
         <p className="mt-2 text-sm text-muted">
-          Applies to all new cards and reprints. AprilTag prints a compact camera marker for tasks #1–586.
+          Applies to all new cards and reprints. AprilTag prints a compact camera marker with a reusable number from 1 to 586.
           QR code includes the description and opens the task on your phone. Daily summaries have no code.
         </p>
       </fieldset>

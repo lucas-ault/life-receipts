@@ -5,18 +5,25 @@ export const boardSchema = `
 CREATE TABLE IF NOT EXISTS board_prints (
   todo_id INTEGER PRIMARY KEY, printed INTEGER NOT NULL, auto_revision INTEGER, undo_until INTEGER
 );
+CREATE TABLE IF NOT EXISTS tag_slots (
+  marker INTEGER PRIMARY KEY CHECK(marker BETWEEN 1 AND 586), todo_id INTEGER UNIQUE NOT NULL
+);
+INSERT OR IGNORE INTO tag_slots(marker,todo_id)
+  SELECT todo_id,todo_id FROM board_prints WHERE todo_id BETWEEN 1 AND 586;
+CREATE TRIGGER IF NOT EXISTS release_deleted_marker AFTER DELETE ON todos
+BEGIN DELETE FROM tag_slots WHERE todo_id=OLD.id; END;
 CREATE TRIGGER IF NOT EXISTS board_deleted AFTER DELETE ON todos
 BEGIN DELETE FROM board_prints WHERE todo_id=OLD.id; END;
 CREATE TRIGGER IF NOT EXISTS board_disconnect AFTER UPDATE OF digest ON daybook_access
 BEGIN DELETE FROM board_prints; END;`;
 
 const query = `SELECT t.id, l.revision, t.status, t.card_printed_at AS printed,
-  b.printed IS NOT NULL AS tagged,
+  b.printed IS NOT NULL AND s.marker IS NOT NULL AS tagged, s.marker AS marker,
   CASE WHEN b.auto_revision=l.revision THEN b.undo_until ELSE NULL END AS undoUntil
   FROM daybook_links l JOIN todos t ON t.id=l.todo_id
+  LEFT JOIN tag_slots s ON s.todo_id=t.id
   LEFT JOIN board_prints b ON b.todo_id=t.id AND b.printed=t.card_printed_at
-  WHERE l.disposition IS NULL AND t.status!='pending' AND t.card_printed_at IS NOT NULL
-  AND t.id BETWEEN 1 AND 586`;
+  WHERE l.disposition IS NULL AND t.status!='pending' AND t.card_printed_at IS NOT NULL`;
 
 type Row={id:number; revision:number; status:string; printed:number; tagged:number; undoUntil:number|null};
 export function boardRows(db:Database.Database) {
@@ -32,7 +39,32 @@ export function unprintedBoardRows(db:Database.Database) {
     AND t.card_printed_at IS NULL ORDER BY t.due_date,t.id`).all();
 }
 
+// Serialize reservations before sending any bytes. Reprints keep their marker.
+// A completed task retains its slot until needed, including its full undo window.
+export function reserveMarker(db:Database.Database,id:number,now=Date.now(),legacy=false):number {
+  return db.transaction(()=>{
+    const current=db.prepare("SELECT marker FROM tag_slots WHERE todo_id=?").get(id) as {marker:number}|undefined;
+    if (current) return current.marker;
+    const busy=new Set((db.prepare(`SELECT s.marker FROM tag_slots s JOIN todos t ON t.id=s.todo_id
+      LEFT JOIN board_prints b ON b.todo_id=t.id
+      WHERE t.status!='done' OR b.undo_until>? OR t.updated_at>?
+      UNION SELECT id FROM todos WHERE id BETWEEN 11 AND 15 AND id!=? AND status!='done'
+        AND card_printed_at IS NOT NULL AND NOT EXISTS(SELECT 1 FROM tag_slots WHERE todo_id=todos.id)`)
+      .all(now,now-600000,id) as {marker:number}[]).map(r=>r.marker));
+    for(let offset=0;offset<(legacy?1:586);offset++){
+      const marker=(id-1+offset)%586+1;
+      if(busy.has(marker) || (legacy && marker!==id)) continue;
+      if(legacy && db.prepare("SELECT 1 FROM tag_slots WHERE marker=?").get(marker)) continue;
+      db.prepare("DELETE FROM board_prints WHERE todo_id IN (SELECT todo_id FROM tag_slots WHERE marker=?)").run(marker);
+      db.prepare("INSERT OR REPLACE INTO tag_slots(marker,todo_id) VALUES(?,?)").run(marker,id);
+      return marker;
+    }
+    throw new HttpError("No safe AprilTag available. Check active cards and undo windows.",409);
+  }).immediate();
+}
+
 export function recordTag(db:Database.Database,id:number,printed:number) {
+  reserveMarker(db,id,Date.now(),true);
   db.prepare("INSERT OR REPLACE INTO board_prints(todo_id,printed) VALUES(?,?)").run(id,printed);
 }
 

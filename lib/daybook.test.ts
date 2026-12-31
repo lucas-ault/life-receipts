@@ -143,3 +143,39 @@ test("approved cards require opt-in and only the first request creates a printab
     db.close();
   }
 });
+
+import {reserveMarker} from "./board";
+test("wraps markers, skips active and undoable cards and keeps permanent IDs",()=>{
+  const db=fixture();
+  const now=2000000;
+  for(const id of [1,2,586,587,588,589]) {
+    db.prepare("INSERT INTO todos(id,status,updated_at,card_printed_at) VALUES(?,'new',10,10)").run(id);
+  }
+  for(const id of [1,2,586]) recordTag(db,id,10);
+  expect(reserveMarker(db,587,now)).toBe(3);
+  db.exec("UPDATE todos SET status='done' WHERE id IN (1,2); UPDATE board_prints SET undo_until=3000000 WHERE todo_id=2");
+  expect(reserveMarker(db,588,now)).toBe(4);
+  expect(reserveMarker(db,587,now)).toBe(3);
+  expect(reserveMarker(db,589,now)).toBe(5);
+  db.exec("INSERT INTO todos(id,status) VALUES(1173,'new')");
+  expect(reserveMarker(db,1173,now)).toBe(1);
+  recordTag(db,1173,now);
+  expect(db.prepare("SELECT * FROM board_prints WHERE todo_id=1").get()).toBeUndefined();
+  db.exec(daybookSchema);
+  expect(reserveMarker(db,1173,now)).toBe(1);
+});
+
+test("marker one starts a new cycle and routes only to the current link",()=>{
+  const db=fixture();
+  db.exec("INSERT INTO todos(id,status,updated_at) VALUES(1,'done',1),(586,'done',1)");
+  recordTag(db,1,1);
+  const externalId=randomUUID();
+  propose(db,externalId,task);
+  db.exec("UPDATE todos SET status='new',card_printed_at=55 WHERE id=587");
+  expect(reserveMarker(db,587)).toBe(1);
+  recordTag(db,587,55);
+  const card=boardRows(db)[0];
+  expect(card).toMatchObject({id:587,marker:1,tagged:1});
+  transition(db,{...card,externalId,status:"in_progress"});
+  expect(boardRows(db)[0].status).toBe("in_progress");
+});
