@@ -17,7 +17,7 @@ export function todoBoardTicket(
     kicker: "To-do",
     title: todo.title,
     description: todo.description.replace(/\s+/g, " ").trim(),
-    due: `Due ${formatMonthDay(todo.dueDate)}`,
+    due: todo.dueDate ? `Due ${formatMonthDay(todo.dueDate)}` : "No deadline",
     from: todo.author?.trim() ?? "",
     url: `${origin.replace(/\/$/, "")}/todos/${todo.id}`,
   };

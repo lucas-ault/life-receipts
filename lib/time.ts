@@ -119,6 +119,7 @@ export function formatMonthDay(key: string) {
 
 /** Short due label for a slip dated `slipDay`. Past dates stay visible as overdue. */
 export function todoDueLabel(due: string, slipDay: string) {
+  if (!due) return "No deadline";
   const delta = daysBetweenKeys(slipDay, due);
   if (delta < 0) return "Overdue";
   if (delta === 0) return "Today";

@@ -87,7 +87,7 @@ export function TodoBoard({
           </label>
           <label className="field">
             <span>Due</span>
-            <input name="dueDate" type="date" required defaultValue={today} />
+            <input name="dueDate" type="date" defaultValue="" />
           </label>
           {role === "owner" ? (
             <>
@@ -187,7 +187,7 @@ function Column({
       {todos.length === 0 ? <p className="mt-4 text-sm text-muted">None</p> : null}
       <ul className="mt-3 flex flex-col gap-3">
         {todos.map((todo) => {
-          const overdue = todo.status !== "done" && todo.dueDate < today;
+          const overdue = todo.status !== "done" && Boolean(todo.dueDate) && todo.dueDate < today;
           return (
             <li key={todo.id}>
               <button type="button" className="w-full border border-ink/15 bg-paper px-3 py-3 text-left" onClick={() => onOpen(todo.id)}>
@@ -196,7 +196,7 @@ function Column({
                 {todo.authorName ? <span className="mt-1 block text-sm text-muted">{todo.authorName}</span> : null}
                 <span className={overdue ? "mt-2 block text-sm text-stamp" : "mt-2 block text-sm text-muted"}>
                   {overdue ? "Overdue · " : ""}
-                  {todo.dueDate}
+                  {todo.dueDate || "No deadline"}
                 </span>
               </button>
             </li>

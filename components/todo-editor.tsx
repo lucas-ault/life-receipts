@@ -47,7 +47,7 @@ export function TodoEditor({
   const [printedId, setPrintedId] = useState<number | null>(null);
   const [pending, setPending] = useState(false);
   const canEdit = role === "owner" || todo.createdBy === userId;
-  const overdue = todo.status !== "done" && todo.dueDate < today;
+  const overdue = todo.status !== "done" && Boolean(todo.dueDate) && todo.dueDate < today;
 
   async function send(url: string, method: string, body?: unknown) {
     setPrintedId(null);
@@ -101,7 +101,7 @@ export function TodoEditor({
         <p className="text-sm text-muted">QR tickets include this description. Compact AprilTag tickets show the title, due date, and marker number.</p>
         <label className="field">
           <span>Due</span>
-          <input name="dueDate" type="date" defaultValue={todo.dueDate} required disabled={!canEdit || pending} />
+          <input name="dueDate" type="date" defaultValue={todo.dueDate} disabled={!canEdit || pending} />
         </label>
         {overdue ? <p className="text-sm text-stamp">Overdue</p> : null}
         {canEdit ? (

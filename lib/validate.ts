@@ -43,6 +43,7 @@ export function parseNote(input: Record<string, unknown>) {
 }
 
 export function parseDueDate(value: unknown) {
+  if (value == null || value === "") return "";
   if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) throw new HttpError("Choose a due date.");
   const [year, month, day] = value.split("-").map(Number);
   const date = new Date(Date.UTC(year, month - 1, day));
